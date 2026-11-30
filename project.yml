@@ -5,21 +5,13 @@ options:
     iOS: "12.0"
 settings:
   base:
-    TARGETED_DEVICE_FAMILY: "1,2" # 1 = iPhone (支持 iOS 12 旧款及 iPhone 12 ~ 17), 2 = iPad 全尺寸
-    INFOPLIST_VALUES:
-      CFBundleDisplayName: "蛋仔派对"
-      UILaunchStoryboardName: ""
-      UIRequiresFullScreen: true
-      UIStatusBarHidden: true
-      UISupportedInterfaceOrientations:
-        - UIInterfaceOrientationPortrait
-        - UIInterfaceOrientationLandscapeLeft
-        - UIInterfaceOrientationLandscapeRight
-      UISupportedInterfaceOrientations~ipad:
-        - UIInterfaceOrientationPortrait
-        - UIInterfaceOrientationPortraitUpsideDown
-        - UIInterfaceOrientationLandscapeLeft
-        - UIInterfaceOrientationLandscapeRight
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SWIFT_VERSION: "5.0"
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: "蛋仔派对"
+    INFOPLIST_KEY_UIRequiresFullScreen: YES
+    INFOPLIST_KEY_UIStatusBarHidden: YES
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
 targets:
   EggPartyApp:
     type: application

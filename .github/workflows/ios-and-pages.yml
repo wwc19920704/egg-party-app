@@ -10,6 +10,10 @@ permissions:
   pages: write
   id-token: write
 
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
 jobs:
   deploy-pwa-pages:
     runs-on: ubuntu-latest
@@ -18,10 +22,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare static PWA folder
+        run: |
+          mkdir -p dist_web
+          cp index.html manifest.json icon.svg dist_web/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: "."
+          path: "dist_web"
       - id: deployment
         uses: actions/deploy-pages@v4
 
@@ -39,11 +47,14 @@ jobs:
             -scheme EggPartyApp \
             -configuration Release \
             -sdk iphoneos \
+            -derivedDataPath ./build \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
             IPHONEOS_DEPLOYMENT_TARGET=12.0 \
             build
           mkdir -p Payload
-          cp -r ~/Library/Developer/Xcode/DerivedData/EggPartyApp-*/Build/Products/Release-iphoneos/EggPartyApp.app Payload/
+          cp -r ./build/Build/Products/Release-iphoneos/EggPartyApp.app Payload/
           zip -r EggParty-iOS12-Universal-Unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:

@@ -4,7 +4,7 @@
 import UIKit
 import WebKit
 
-@main
+@UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
