@@ -948,176 +948,288 @@ canvas {
   padding-right: 4px;
 }
 
-/* ====== iPad / iPhone 12 ~ iPhone 17 全系列屏幕自适应（含灵动岛/刘海屏/横竖屏动态视口） ====== */
-html {
+/* ====== 彻底重构：全端横屏一屏锁死不滚动自适应（iPad & iPhone 12~17 全屏游戏布局） ====== */
+html, body {
+  width: 100%;
   height: 100%;
+  height: -webkit-fill-available;
+  height: 100dvh;
+  overflow: hidden !important;
+  overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
-}
-
-body {
-  min-height: 100vh;
-  min-height: -webkit-fill-available;
-  min-height: 100dvh;
   touch-action: manipulation;
 }
 
-/* 大屏 iPad / iPad Pro 横竖屏舒展适配 */
-@media (min-width: 768px) and (max-width: 1366px) {
-  #stage-wrap {
-    padding: 8px 14px calc(12px + env(safe-area-inset-bottom));
-  }
-  .game-view {
-    max-width: 1240px;
-  }
-  .island-canvas-box canvas,
-  .play-canvas-box canvas,
-  .koala-canvas-wrap canvas {
-    max-height: calc(100dvh - 195px);
-    object-fit: contain;
-    margin: 0 auto;
-  }
-  .dpad-pad button {
-    width: 50px;
-    height: 50px;
-    font-size: 17px;
+body {
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* 顶部单行不换行 HUD 栏（保证永远只占 42~48px 高度） */
+#hud-bar {
+  flex: 0 0 auto;
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 5px 10px !important;
+  gap: 6px;
+}
+#hud-bar::-webkit-scrollbar { display: none; }
+.hud-left, .hud-center, .hud-right {
+  flex: 0 0 auto;
+  flex-wrap: nowrap !important;
+  white-space: nowrap;
+}
+
+/* 主舞台占满剩余高度，内部绝不撑爆页面 */
+#stage-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  padding: 6px 10px 8px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.game-view {
+  width: 100%;
+  max-width: 1280px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  gap: 6px !important;
+}
+
+/* 所有画布容器自动伸缩填满剩余空间，绝不溢出滚动 */
+.island-canvas-box, .play-canvas-box, .koala-canvas-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #a5f3fc;
+}
+
+.island-canvas-box canvas,
+.play-canvas-box canvas,
+.koala-canvas-wrap canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 底部快捷栏单行横向滑动，只占极小高度 */
+.quick-dock {
+  flex: 0 0 auto;
+  display: flex !important;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  gap: 6px;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.quick-dock::-webkit-scrollbar { display: none; }
+.dock-card {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 7px 12px !important;
+  font-size: 13px !important;
+  border-radius: 14px !important;
+}
+
+/* 关卡/页面顶栏紧凑化 */
+.play-topbar {
+  flex: 0 0 auto;
+  padding: 6px 12px !important;
+  gap: 6px !important;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.play-topbar::-webkit-scrollbar { display: none; }
+.level-info { flex-wrap: nowrap; white-space: nowrap; }
+.level-info h2 { font-size: 15px !important; }
+.play-tip-bar {
+  flex: 0 0 auto;
+  padding: 5px 10px !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 我的皮肤衣橱：固定一屏左右双栏，只有右侧衣服列表内部滚动 */
+.wardrobe-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid !important;
+  grid-template-columns: 310px 1fr !important;
+  gap: 10px !important;
+  overflow: hidden;
+}
+.wardrobe-stage-card {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px !important;
+  gap: 6px !important;
+}
+.wardrobe-stage-card canvas {
+  width: auto !important;
+  max-height: 185px;
+  margin: 0 auto;
+}
+.wardrobe-closet-card {
+  min-height: 0;
+  overflow: hidden;
+  padding: 10px !important;
+  gap: 8px !important;
+}
+.closet-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)) !important;
+}
+
+/* 蛋仔农场：一屏锁死，左右双栏，内部各自顺滑滚动 */
+.farm-panorama-box {
+  flex: 0 0 auto;
+  height: 118px;
+}
+.farm-panorama-box canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.farm-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid !important;
+  grid-template-columns: 290px 1fr !important;
+  gap: 10px !important;
+  overflow: hidden;
+}
+.farm-sidebar {
+  min-height: 0;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  gap: 8px !important;
+}
+.farm-main-area {
+  min-height: 0;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px !important;
+  gap: 8px !important;
+}
+.plot-cell {
+  min-height: 76px !important;
+}
+
+/* 找爸爸私房钱：6宫格一屏完整展示不滚动 */
+.room-scene {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  grid-template-columns: repeat(3, 1fr) !important;
+  padding: 10px !important;
+  gap: 10px !important;
+}
+.room-spot-card {
+  min-height: 115px !important;
+  padding: 10px !important;
+}
+
+/* 弹窗严格限高 84% 视口，外层绝不拖长，只让内部滚动（彻底解决任何菜单超出屏幕问题） */
+.modal-overlay {
+  padding: 10px !important;
+  overflow: hidden !important;
+}
+.modal-card {
+  max-height: calc(100dvh - 24px) !important;
+  height: auto;
+  max-width: min(860px, calc(100vw - 24px)) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.modal-header {
+  flex: 0 0 auto;
+  padding: 10px 14px !important;
+}
+.modal-header h2 {
+  font-size: 16px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(100dvh - 96px) !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 14px !important;
+  gap: 10px !important;
+}
+.shop-grid, .level-grid {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)) !important;
+  gap: 8px !important;
+}
+.item-card, .lvl-card {
+  padding: 10px !important;
+  gap: 4px !important;
+}
+.item-icon { font-size: 30px !important; }
+.item-name, .lvl-card h4 { font-size: 14px !important; }
+.item-desc, .lvl-card p { font-size: 11px !important; line-height: 1.35 !important; }
+
+/* 竖屏提醒遮罩（手机竖屏时贴心提示横过来玩，也可点“继续竖屏玩”关掉） */
+#rotate-tip {
+  display: none;
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  background: rgba(25, 22, 54, 0.92);
+  color: #fff;
+  z-index: 9999;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  gap: 14px;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  #rotate-tip:not(.dismissed) {
+    display: flex;
   }
 }
 
-/* iPhone 12 ~ iPhone 17 竖屏自适应（375px ~ 440px 宽度 + 顶部灵动岛/底部 Home 条避让） */
-@media (max-width: 640px) {
-  #hud-bar {
-    padding: calc(6px + env(safe-area-inset-top)) 8px 6px;
-    gap: 4px;
-    justify-content: center;
-  }
-  .hud-left, .hud-center, .hud-right {
-    gap: 4px;
-    justify-content: center;
-  }
-  .pill-btn {
-    padding: 5px 9px;
-    font-size: 12px;
-  }
-  .player-badge {
-    padding: 3px 8px;
-    font-size: 12px;
-  }
-  .currency-chip {
-    padding: 3px 8px;
-    font-size: 12px;
-  }
-  #stage-wrap {
-    padding: 6px 6px calc(10px + env(safe-area-inset-bottom));
-  }
-  .island-canvas-box, .play-canvas-box, .koala-canvas-wrap {
-    border-radius: 16px;
-    border-width: 2px;
-  }
-  .floating-hint {
-    font-size: 11px;
-    padding: 4px 10px;
-    top: 6px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .dpad-pad {
-    right: 8px;
-    bottom: 8px;
-    transform: scale(0.86);
-    transform-origin: bottom right;
-  }
-  .quick-dock {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 6px;
-  }
-  .dock-card {
-    padding: 9px 6px;
-    font-size: 13px;
-    border-radius: 12px;
-  }
-  .play-topbar {
-    padding: 8px 10px;
-    border-radius: 14px;
-  }
-  .level-info h2 {
-    font-size: 15px;
-  }
-  .play-touch-controls {
-    bottom: 6px;
-    left: 6px;
-    right: 6px;
-  }
-  .play-touch-controls button {
-    padding: 8px 10px;
-    font-size: 12px;
-    border-radius: 10px;
-  }
-  .farm-plots-9, .farm-plots {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-  }
-  .plot-cell {
-    min-height: 92px;
-  }
-  .closet-grid {
-    grid-template-columns: repeat(2, 1fr);
-    max-height: 340px;
-  }
-  .shop-grid, .level-grid, .room-scene {
-    grid-template-columns: 1fr;
-  }
-  .modal-overlay {
-    padding: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));
-  }
-  .modal-card {
-    max-height: 88dvh;
-    border-radius: 18px;
-  }
-}
-
-/* iPhone 12 ~ iPhone 17 横屏全屏游戏模式适配（高度紧凑时收起冗余间距，保证画布完整同屏显示） */
-@media (max-height: 500px) and (orientation: landscape) {
-  #hud-bar {
-    padding: 4px calc(12px + env(safe-area-inset-right)) 4px calc(12px + env(safe-area-inset-left));
-    gap: 4px;
-  }
-  .pill-btn {
-    padding: 4px 8px;
-    font-size: 11px;
-  }
-  .currency-chip, .player-badge {
-    padding: 2px 8px;
-    font-size: 11px;
-  }
-  #stage-wrap {
-    padding: 4px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
-  }
-  .island-canvas-box canvas,
-  .play-canvas-box canvas,
-  .koala-canvas-wrap canvas {
-    max-height: calc(100dvh - 108px);
-    width: auto;
-    max-width: 100%;
-    margin: 0 auto;
-  }
-  .quick-dock {
-    grid-template-columns: repeat(5, 1fr);
-    gap: 4px;
-  }
-  .dock-card {
-    padding: 5px 4px;
-    font-size: 11px;
-  }
-  .play-topbar {
-    padding: 4px 10px;
-  }
-  .level-info h2 {
-    font-size: 14px;
-  }
-  .play-tip-bar {
-    display: none;
-  }
+/* 手机横屏紧凑模式（iPhone 12 ~ 17 横屏高度 375~430px） */
+@media (max-height: 520px) {
+  .pill-btn { padding: 4px 9px !important; font-size: 12px !important; }
+  .currency-chip, .player-badge { padding: 3px 8px !important; font-size: 12px !important; }
+  .dock-card { padding: 5px 10px !important; font-size: 12px !important; }
+  .floating-hint { display: none; }
+  .play-tip-bar { display: none; }
+  .farm-panorama-box { height: 78px; }
+  .wardrobe-layout { grid-template-columns: 240px 1fr !important; }
+  .wardrobe-stage-card canvas { max-height: 135px; }
+  .farm-layout { grid-template-columns: 240px 1fr !important; }
+  .plot-cell { min-height: 62px !important; }
+  .plot-emoji { font-size: 26px !important; }
+  .dpad-pad { transform: scale(0.84); transform-origin: bottom right; right: 8px; bottom: 8px; }
+  .play-touch-controls button { padding: 7px 11px !important; font-size: 12px !important; }
 }
 
 </style>
@@ -1148,10 +1260,19 @@ body {
       <button id="btn-manuals" class="pill-btn manual-btn">📖 派对季手册</button>
     </div>
     <div class="hud-right">
+      <button id="btn-sound" class="pill-btn" style="background:#ffe066;color:#5c3c00" title="开启/关闭背景音乐与音效">🔊 音乐开</button>
       <button id="btn-anniversary" class="pill-btn anniv-btn">🌠 周年庆流星雨</button>
       <button id="btn-farm" class="pill-btn farm-btn">🏡 蛋仔农场(艾米)</button>
     </div>
   </header>
+
+  <!-- 手机竖屏提醒横屏玩的贴心遮罩（可一键跳过） -->
+  <div id="rotate-tip">
+    <div style="font-size:54px">📱➡️🔄</div>
+    <h2 style="font-size:20px">把手机/iPad横过来玩，画面超大更爽哦！</h2>
+    <p style="font-size:13px;opacity:0.85">蛋仔岛、商店衣橱和全部闯关赛道已针对横屏全屏深度优化</p>
+    <button id="btn-dismiss-rotate" class="pill-btn home-btn" style="font-size:15px;padding:10px 20px">先继续竖屏玩</button>
+  </div>
 
   <!-- 主舞台容器 -->
   <main id="stage-wrap">
@@ -2227,22 +2348,87 @@ function saveState() {
   // 按要求不做数据持久化存储
 }
 
-// 轻巧合成音效（无需外部音频文件，点按即响）
+// ====== iOS 12~18 强兼容音频引擎（首次触屏全局强制解锁静音锁 + 轻快蛋仔岛循环BGM + 全按钮清脆音效） ======
 let audioCtx = null;
-function playSfx(type = "pop") {
+let soundEnabled = true;
+let bgmTimer = null;
+let bgmStep = 0;
+
+function ensureAudioUnlocked() {
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
+    const AudioContextCls = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextCls) return null;
+    if (!audioCtx) audioCtx = new AudioContextCls();
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    // iOS 12 Safari 必须在用户手势同步栈内播放一帧极短静音缓冲来彻底解开音频锁
+    const buf = audioCtx.createBuffer(1, 1, 22050);
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(audioCtx.destination);
+    if (src.start) src.start(0);
+    startBgmLoop();
+    return audioCtx;
+  } catch (e) {
+    return null;
+  }
+}
+
+// 轻快可爱的蛋仔岛八音盒循环背景音乐（纯 WebAudio 合成，零外部资源延迟）
+function startBgmLoop() {
+  if (bgmTimer || !soundEnabled) return;
+  const melody = [523.25, 659.25, 783.99, 659.25, 880.0, 783.99, 659.25, 587.33, 523.25, 587.33, 659.25, 783.99, 659.25, 0, 587.33, 523.25];
+  bgmTimer = setInterval(function () {
+    if (!soundEnabled || !audioCtx || audioCtx.state !== "running") return;
+    const freq = melody[bgmStep % melody.length];
+    bgmStep++;
+    if (!freq) return;
+    try {
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.038, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } catch (e) {}
+  }, 340);
+}
+
+// 监听任意首次触屏/点击，立刻解锁 iOS 音效 + 给所有按钮加上清脆点击音
+["touchstart", "mousedown", "click"].forEach(function (evName) {
+  document.addEventListener(
+    evName,
+    function (e) {
+      ensureAudioUnlocked();
+      if (evName === "click" && e.target && e.target.closest && e.target.closest("button")) {
+        playSfx("pop");
+      }
+    },
+    { passive: true }
+  );
+});
+
+function playSfx(type = "pop") {
+  if (!soundEnabled) return;
+  try {
+    const ctx = ensureAudioUnlocked();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    const now = audioCtx.currentTime;
+    gain.connect(ctx.destination);
+    const now = ctx.currentTime;
     if (type === "coin") {
       osc.type = "sine";
       osc.frequency.setValueAtTime(660, now);
       osc.frequency.exponentialRampToValueAtTime(1180, now + 0.14);
-      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.setValueAtTime(0.18, now);
       gain.gain.linearRampToValueAtTime(0.001, now + 0.16);
       osc.start(now);
       osc.stop(now + 0.17);
@@ -5305,6 +5491,21 @@ bindHold("touch-r", "right");
 bindHold("touch-u", "up");
 bindHold("touch-d", "down");
 document.getElementById("touch-magic").onclick = () => castCreatorMagic();
+
+// 音乐开关 & 竖屏提醒关闭按钮
+document.getElementById("btn-sound").onclick = () => {
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById("btn-sound");
+  btn.textContent = soundEnabled ? "🔊 音乐开" : "🔇 已静音";
+  if (soundEnabled) {
+    ensureAudioUnlocked();
+    playSfx("coin");
+  }
+};
+document.getElementById("btn-dismiss-rotate").onclick = () => {
+  document.getElementById("rotate-tip").classList.add("dismissed");
+  ensureAudioUnlocked();
+};
 
 // 主游戏循环
 function mainLoop() {
