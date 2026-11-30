@@ -1,0 +1,5326 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <!-- iOS 12+ 全屏原生 Web App / PWA 兼容配置 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="蛋仔派对" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#ff85b3" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>蛋仔派对 · 可口可乐蛋的奇幻岛屿</title>
+  <style>
+:root {
+  --bg-sky-top: #7bd5ff;
+  --bg-sky-bot: #e3f8ff;
+  --primary: #ff6b9d;
+  --primary-dark: #e0487b;
+  --yellow: #ffd43b;
+  --yellow-dark: #f0a500;
+  --mint: #38d9a9;
+  --purple: #9775fa;
+  --card-bg: #ffffff;
+  --text-main: #2b2d42;
+  --text-sub: #5c6278;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: linear-gradient(180deg, var(--bg-sky-top) 0%, var(--bg-sky-bot) 100%);
+  color: var(--text-main);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* 顶部导航栏（兼容 iOS 12 Safari/WKWebView 无 flex-gap 回退） */
+#hud-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px;
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border-bottom: 3px solid #ffe066;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  z-index: 30;
+}
+
+.hud-left > *, .hud-center > *, .hud-right > *,
+.partner-skills > *, .koala-stage-tabs > *, .farm-toolbar > *, .filter-tabs > * {
+  margin: 3px 4px;
+}
+
+.hud-left, .hud-center, .hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.15);
+}
+
+.pill-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+}
+
+.home-btn { background: #ffe066; color: #5c3c00; }
+.manual-btn { background: #d0bfff; color: #3b2063; }
+.anniv-btn { background: linear-gradient(135deg, #ff6b9d, #9775fa); color: #fff; }
+.anniv-btn.active-anniv {
+  background: linear-gradient(135deg, #ffd43b, #ff6b6b);
+  color: #4a1500;
+  animation: pulseGlow 1.5s infinite;
+}
+.farm-btn { background: #63e6be; color: #0b4f3a; }
+.danger-btn { background: #ffa8a8; color: #690000; }
+.river-btn { background: #74c0fc; color: #083b66; }
+.magic-pill { background: #ff922b; color: #fff; }
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 180, 0, 0.6); }
+  50% { box-shadow: 0 0 14px 4px rgba(255, 180, 0, 0.85); }
+}
+
+.player-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff4e6;
+  border: 2px solid #ffa94d;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.currency-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.coin-chip {
+  background: #fff9db;
+  border: 2px solid #fcc419;
+  color: #8a5a00;
+}
+
+.shell-chip {
+  background: #e3fafc;
+  border: 2px solid #22b8cf;
+  color: #0b5361;
+  cursor: pointer;
+}
+
+.shell-chip small {
+  background: #22b8cf;
+  color: #fff;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+/* 主视图切换 */
+#stage-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 12px 16px;
+}
+
+.game-view {
+  display: none;
+  width: 100%;
+  max-width: 1120px;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.game-view.active {
+  display: flex;
+}
+
+/* 蛋仔岛画布容器 */
+.island-canvas-box, .play-canvas-box, .koala-canvas-wrap {
+  position: relative;
+  width: 100%;
+  background: #c5f6fa;
+  border-radius: 22px;
+  border: 4px solid #ffffff;
+  box-shadow: 0 10px 28px rgba(24, 90, 140, 0.18);
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+}
+
+.floating-hint {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.9);
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #364fc7;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  text-align: center;
+  max-width: 92%;
+}
+
+/* 岛屿方向键 */
+.dpad-pad {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.88;
+}
+
+.dpad-mid {
+  display: flex;
+  gap: 4px;
+}
+
+.dpad-pad button {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 2px solid #fff;
+  background: rgba(50, 65, 110, 0.72);
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.dpad-pad button.act-btn {
+  background: #ff6b9d;
+  font-size: 12px;
+}
+
+/* 底部快捷入口 */
+.quick-dock {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 8px;
+}
+
+.dock-card {
+  border: 2px solid #fff;
+  border-radius: 16px;
+  padding: 10px 8px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  color: #2b2d42;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.12);
+  transition: transform 0.12s;
+}
+
+.dock-card:hover { transform: translateY(-2px); }
+.dock-card.shop { background: #ffd6e7; }
+.dock-card.blind { background: #fff3bf; }
+.dock-card.skill { background: #d3f9d8; }
+.dock-card.tmall { background: #ffc9c9; }
+.dock-card.host { background: #d0ebff; }
+.dock-card.peak { background: #e5dbff; }
+.dock-card.truck { background: #ffe8cc; }
+.dock-card.koala { background: #c3fae8; }
+
+/* 关卡顶部栏 */
+.play-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.94);
+  padding: 10px 16px;
+  border-radius: 18px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.level-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.level-info h2 {
+  font-size: 18px;
+}
+
+.badge-tag {
+  background: #4dabf7;
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.shell-tag { background: #15aabf; }
+.farm-tag { background: #2b8a3e; }
+
+.partner-skills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.skill-chip-btn {
+  border: 2px solid #ffd43b;
+  background: #fff9db;
+  border-radius: 12px;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.skill-chip-btn.active {
+  background: #ff6b9d;
+  color: #fff;
+  border-color: #ff6b9d;
+}
+
+.skill-chip-btn.locked {
+  opacity: 0.5;
+}
+
+.play-tip-bar {
+  background: rgba(255, 255, 255, 0.92);
+  padding: 8px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #3b5bdb;
+  text-align: center;
+}
+
+.play-banner {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(35, 25, 66, 0.88);
+  color: #fff;
+  padding: 10px 22px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 800;
+  z-index: 10;
+  text-align: center;
+}
+
+.hidden { display: none !important; }
+
+.play-touch-controls {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.touch-left, .touch-right {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.play-touch-controls button {
+  border: 2px solid #fff;
+  background: rgba(43, 45, 66, 0.72);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.play-touch-controls button.magic-btn {
+  background: rgba(255, 107, 157, 0.9);
+}
+
+/* 找爸爸的私房钱房间场景 */
+.reminder-pill {
+  background: #fff3bf;
+  border: 2px solid #fcc419;
+  color: #7c4d00;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.room-scene {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 14px;
+  background: #fff8f0;
+  padding: 18px;
+  border-radius: 22px;
+  border: 4px solid #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+}
+
+.room-spot-card {
+  position: relative;
+  background: linear-gradient(180deg, #ffffff, #f8f9fa);
+  border: 3px solid #dee2e6;
+  border-radius: 18px;
+  padding: 18px;
+  min-height: 155px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.room-spot-card:hover {
+  transform: translateY(-3px);
+  border-color: #ff922b;
+}
+
+.room-spot-card.found {
+  background: linear-gradient(180deg, #fff9db, #ffec99);
+  border-color: #fab005;
+}
+
+.spot-emoji { font-size: 46px; }
+.spot-title { font-size: 17px; font-weight: 800; }
+.spot-desc { font-size: 13px; color: var(--text-sub); text-align: center; }
+
+/* 考拉关卡标签栏 */
+.koala-stage-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.koala-tab {
+  border: 2px solid #15aabf;
+  background: #fff;
+  color: #0b7285;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.koala-tab.active {
+  background: #15aabf;
+  color: #fff;
+}
+
+/* 我的农场 */
+.farm-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 14px;
+}
+
+@media (max-width: 850px) {
+  .farm-layout { grid-template-columns: 1fr; }
+}
+
+.farm-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.npc-card {
+  background: #fff;
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.07);
+}
+
+.grandpa-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border: 2px solid #8ce99a;
+}
+
+.npc-avatar { font-size: 42px; }
+.grandpa-card p { font-size: 13px; color: #2b8a3e; margin-top: 4px; line-height: 1.4; }
+
+.amy-card {
+  border: 3px solid #ffc9c9;
+  background: linear-gradient(180deg, #fff5f5, #ffffff);
+  text-align: center;
+}
+
+.amy-visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.amy-cat {
+  font-size: 54px;
+  transition: transform 0.3s;
+}
+
+.amy-outfit-tag {
+  background: #ff6b9d;
+  color: #fff;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.amy-desc { font-size: 12px; color: var(--text-sub); margin: 6px 0; }
+.amy-meters {
+  display: flex;
+  justify-content: space-around;
+  background: #fff0f6;
+  padding: 6px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.seed-selector {
+  background: #fff;
+  border-radius: 18px;
+  padding: 12px;
+}
+
+.seed-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.seed-btn {
+  border: 2px solid #dee2e6;
+  background: #f8f9fa;
+  border-radius: 12px;
+  padding: 8px;
+  text-align: left;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.seed-btn.selected {
+  border-color: #40c057;
+  background: #ebfbee;
+}
+
+.seed-btn.locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.farm-main-area {
+  background: #e9fac8;
+  border: 4px solid #fff;
+  border-radius: 22px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.farm-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tool-btn {
+  border: 2px solid #74b816;
+  background: #fff;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tool-btn.active {
+  background: #74b816;
+  color: #fff;
+}
+
+.farm-plots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.plot-cell {
+  background: #a97142;
+  border: 4px solid #7f4f24;
+  border-radius: 16px;
+  min-height: 112px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.12s;
+}
+
+.plot-cell.watered {
+  background: #6f4518;
+  border-color: #4dabf7;
+}
+
+.plot-cell:hover { transform: scale(1.02); }
+.plot-emoji { font-size: 36px; }
+.plot-label { font-size: 13px; font-weight: 800; }
+
+.river-walk-area {
+  margin-top: auto;
+}
+
+.river-water {
+  background: linear-gradient(90deg, #4dabf7, #74c0fc, #3bc9db);
+  border-radius: 18px;
+  padding: 14px 18px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.river-label { font-size: 13px; font-weight: 700; opacity: 0.95; }
+.river-actor {
+  font-size: 28px;
+  margin-top: 4px;
+  transition: transform 1.8s ease-in-out;
+}
+
+/* 弹窗 Modal（兼容 iOS 12 无 inset 简写） */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(20, 24, 48, 0.58);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.modal-body {
+  -webkit-overflow-scrolling: touch;
+}
+
+.closet-grid, .seed-list-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-card {
+  background: #fff;
+  width: 100%;
+  max-width: 820px;
+  max-height: 86vh;
+  border-radius: 24px;
+  border: 4px solid #ffe066;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: linear-gradient(90deg, #fff3bf, #ffd6e7);
+  border-bottom: 2px solid #ffe066;
+}
+
+.close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: #ff6b6b;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 商店网格卡片 */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 12px;
+}
+
+.item-card {
+  border: 2px solid #e9ecef;
+  border-radius: 18px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #fff;
+  position: relative;
+}
+
+.item-card.legendary {
+  background: linear-gradient(180deg, #fff0f6, #f3f0ff);
+  border-color: #cc5de8;
+}
+
+.item-icon { font-size: 40px; text-align: center; }
+.item-name { font-size: 16px; font-weight: 800; text-align: center; }
+.item-desc { font-size: 12px; color: var(--text-sub); line-height: 1.4; flex: 1; }
+.item-btn {
+  border: none;
+  border-radius: 12px;
+  padding: 8px;
+  font-weight: 800;
+  cursor: pointer;
+  background: #ffd43b;
+  color: #5c3c00;
+}
+
+.item-btn.equipped {
+  background: #38d9a9;
+  color: #084c38;
+}
+
+.item-btn.owned {
+  background: #74c0fc;
+  color: #083b66;
+}
+
+/* 关卡列表卡片 */
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.lvl-card {
+  border: 2px solid #d0ebff;
+  background: #f8fbff;
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lvl-card h4 { font-size: 16px; }
+.lvl-card p { font-size: 12px; color: var(--text-sub); flex: 1; }
+
+/* Toast 提示 */
+.toast-box {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 200;
+  pointer-events: none;
+}
+
+.toast-item {
+  background: rgba(30, 32, 56, 0.92);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  animation: fadeUp 0.25s ease;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ====== 新增：蛋仔派对专属【我的皮肤 / 背包衣橱】页面 ====== */
+.wardrobe-btn {
+  background: linear-gradient(135deg, #ff85c0, #ff6b9d);
+  color: #fff;
+}
+
+.park-btn {
+  background: linear-gradient(135deg, #4dabf7, #3bc9db);
+  color: #fff;
+}
+
+.wardrobe-layout {
+  display: grid;
+  grid-template-columns: 370px 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 880px) {
+  .wardrobe-layout { grid-template-columns: 1fr; }
+}
+
+.wardrobe-stage-card {
+  background: linear-gradient(180deg, #fff0f6 0%, #f3f0ff 60%, #e5dbff 100%);
+  border: 4px solid #ffffff;
+  border-radius: 24px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 10px 26px rgba(130, 70, 180, 0.16);
+}
+
+.wardrobe-closet-card {
+  background: rgba(255, 255, 255, 0.94);
+  border: 4px solid #ffffff;
+  border-radius: 24px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 10px 26px rgba(24, 90, 140, 0.12);
+}
+
+.filter-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filter-tab {
+  border: 2px solid #ffd6e7;
+  background: #fff;
+  color: #a61e4d;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.filter-tab.active {
+  background: #ff6b9d;
+  border-color: #ff6b9d;
+  color: #fff;
+}
+
+.closet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+  max-height: 455px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.skin-tile {
+  border: 3px solid #f1f3f5;
+  border-radius: 18px;
+  padding: 10px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.12s;
+  text-align: center;
+}
+
+.skin-tile:hover { transform: translateY(-2px); border-color: #faa2c1; }
+.skin-tile.wearing {
+  border-color: #38d9a9;
+  background: linear-gradient(180deg, #e6fcf5, #ffffff);
+}
+.skin-tile.locked-skin {
+  opacity: 0.78;
+  background: #f8f9fa;
+}
+
+/* ====== 农场全景画布头部（真实草地、农舍别墅、风车谷仓与水车小溪） ====== */
+.farm-panorama-box {
+  width: 100%;
+  border-radius: 20px;
+  border: 4px solid #ffffff;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(43, 138, 62, 0.18);
+  background: #b2f2bb;
+}
+
+.farm-plots-9 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.seed-list-scroll {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 8px;
+  max-height: 250px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* ====== iPad / iPhone 12 ~ iPhone 17 全系列屏幕自适应（含灵动岛/刘海屏/横竖屏动态视口） ====== */
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  min-height: 100dvh;
+  touch-action: manipulation;
+}
+
+/* 大屏 iPad / iPad Pro 横竖屏舒展适配 */
+@media (min-width: 768px) and (max-width: 1366px) {
+  #stage-wrap {
+    padding: 8px 14px calc(12px + env(safe-area-inset-bottom));
+  }
+  .game-view {
+    max-width: 1240px;
+  }
+  .island-canvas-box canvas,
+  .play-canvas-box canvas,
+  .koala-canvas-wrap canvas {
+    max-height: calc(100dvh - 195px);
+    object-fit: contain;
+    margin: 0 auto;
+  }
+  .dpad-pad button {
+    width: 50px;
+    height: 50px;
+    font-size: 17px;
+  }
+}
+
+/* iPhone 12 ~ iPhone 17 竖屏自适应（375px ~ 440px 宽度 + 顶部灵动岛/底部 Home 条避让） */
+@media (max-width: 640px) {
+  #hud-bar {
+    padding: calc(6px + env(safe-area-inset-top)) 8px 6px;
+    gap: 4px;
+    justify-content: center;
+  }
+  .hud-left, .hud-center, .hud-right {
+    gap: 4px;
+    justify-content: center;
+  }
+  .pill-btn {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  .player-badge {
+    padding: 3px 8px;
+    font-size: 12px;
+  }
+  .currency-chip {
+    padding: 3px 8px;
+    font-size: 12px;
+  }
+  #stage-wrap {
+    padding: 6px 6px calc(10px + env(safe-area-inset-bottom));
+  }
+  .island-canvas-box, .play-canvas-box, .koala-canvas-wrap {
+    border-radius: 16px;
+    border-width: 2px;
+  }
+  .floating-hint {
+    font-size: 11px;
+    padding: 4px 10px;
+    top: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dpad-pad {
+    right: 8px;
+    bottom: 8px;
+    transform: scale(0.86);
+    transform-origin: bottom right;
+  }
+  .quick-dock {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .dock-card {
+    padding: 9px 6px;
+    font-size: 13px;
+    border-radius: 12px;
+  }
+  .play-topbar {
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+  .level-info h2 {
+    font-size: 15px;
+  }
+  .play-touch-controls {
+    bottom: 6px;
+    left: 6px;
+    right: 6px;
+  }
+  .play-touch-controls button {
+    padding: 8px 10px;
+    font-size: 12px;
+    border-radius: 10px;
+  }
+  .farm-plots-9, .farm-plots {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .plot-cell {
+    min-height: 92px;
+  }
+  .closet-grid {
+    grid-template-columns: repeat(2, 1fr);
+    max-height: 340px;
+  }
+  .shop-grid, .level-grid, .room-scene {
+    grid-template-columns: 1fr;
+  }
+  .modal-overlay {
+    padding: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));
+  }
+  .modal-card {
+    max-height: 88dvh;
+    border-radius: 18px;
+  }
+}
+
+/* iPhone 12 ~ iPhone 17 横屏全屏游戏模式适配（高度紧凑时收起冗余间距，保证画布完整同屏显示） */
+@media (max-height: 500px) and (orientation: landscape) {
+  #hud-bar {
+    padding: 4px calc(12px + env(safe-area-inset-right)) 4px calc(12px + env(safe-area-inset-left));
+    gap: 4px;
+  }
+  .pill-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .currency-chip, .player-badge {
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+  #stage-wrap {
+    padding: 4px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+  }
+  .island-canvas-box canvas,
+  .play-canvas-box canvas,
+  .koala-canvas-wrap canvas {
+    max-height: calc(100dvh - 108px);
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+  .quick-dock {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .dock-card {
+    padding: 5px 4px;
+    font-size: 11px;
+  }
+  .play-topbar {
+    padding: 4px 10px;
+  }
+  .level-info h2 {
+    font-size: 14px;
+  }
+  .play-tip-bar {
+    display: none;
+  }
+}
+
+</style>
+</head>
+<body>
+  <!-- 顶部常驻状态栏（原版蛋仔派对风格顶部大厅栏） -->
+  <header id="hud-bar">
+    <div class="hud-left">
+      <button id="btn-home" class="pill-btn home-btn" title="回到蛋仔岛">🏝️ 蛋仔岛</button>
+      <div class="player-badge" id="hud-avatar-btn" title="进入【我的皮肤】3D换装展台">
+        <span id="hud-skin-icon">🎀</span>
+        <span id="hud-player-name">元气粉粉蛋</span>
+      </div>
+      <button id="btn-wardrobe" class="pill-btn wardrobe-btn">👗 我的皮肤</button>
+      <button id="btn-park-top" class="pill-btn park-btn">🎠 蛋仔乐园</button>
+    </div>
+    <div class="hud-center">
+      <div class="currency-chip coin-chip" title="基本货币：蛋币">
+        <span>🪙 蛋币</span>
+        <strong id="val-coins">1000</strong>
+        <button id="btn-add-coins" class="pill-btn" style="padding:2px 9px;font-size:12px;background:#ffd43b;color:#5c3c00;margin-left:4px" title="随时加蛋币">+500币</button>
+      </div>
+      <div class="currency-chip shell-chip" id="btn-exchange-shell" title="点击可将 1 贝壳兑换为 1000 蛋币！">
+        <span>🐚 贝壳</span>
+        <strong id="val-shells">0</strong>
+        <small>换1000币</small>
+      </div>
+      <button id="btn-manuals" class="pill-btn manual-btn">📖 派对季手册</button>
+    </div>
+    <div class="hud-right">
+      <button id="btn-anniversary" class="pill-btn anniv-btn">🌠 周年庆流星雨</button>
+      <button id="btn-farm" class="pill-btn farm-btn">🏡 蛋仔农场(艾米)</button>
+    </div>
+  </header>
+
+  <!-- 主舞台容器 -->
+  <main id="stage-wrap">
+    <!-- 1. 原版蛋仔岛主城（摩天轮、盲盒机、潮流服装店、蹦迪喷泉舞台、球场、滑梯与各大传送门） -->
+    <section id="view-island" class="game-view active">
+      <div class="island-canvas-box">
+        <canvas id="island-canvas" width="1100" height="620"></canvas>
+        <div id="island-hint" class="floating-hint">
+          方向键 / WASD 或点击地面逛原版蛋仔岛！可去【我的皮肤】换装、逛潮流街商店、进乐园与派对（小心脚下随机出现的水晶秘境！）
+        </div>
+        <div class="dpad-pad" id="island-dpad">
+          <button data-dir="up">▲</button>
+          <div class="dpad-mid">
+            <button data-dir="left">◀</button>
+            <button data-dir="action" class="act-btn">互动</button>
+            <button data-dir="right">▶</button>
+          </div>
+          <button data-dir="down">▼</button>
+        </div>
+      </div>
+
+      <!-- 底部原版蛋仔派对功能坞 -->
+      <div class="quick-dock">
+        <button class="dock-card shop" data-open="view-wardrobe">👗 我的皮肤(衣橱)</button>
+        <button class="dock-card shop" data-open="shop-skin">🛍️ 皮肤商城</button>
+        <button class="dock-card blind" data-open="shop-blind">🎰 潮流盲盒机</button>
+        <button class="dock-card skill" data-open="shop-skill">⚡ 决战技/本领店</button>
+        <button class="dock-card tmall" data-open="shop-tmall">🐱 天猫百货店</button>
+        <button class="dock-card host" data-open="menu-host">🎬 主播的游戏(五部)</button>
+        <button class="dock-card peak" data-open="menu-park">🎠 蛋仔乐园(12图)</button>
+        <button class="dock-card peak" data-open="menu-party">🏆 巅峰/惊魂派对</button>
+        <button class="dock-card truck" data-play="truck-battle">🚚 卡车大决战</button>
+        <button class="dock-card koala" data-open="view-koala">🐨 找考拉(精简深藏)</button>
+      </div>
+    </section>
+
+    <!-- 1B. 新增独立页面：【我的皮肤 · 3D蛋仔专属换装间】 -->
+    <section id="view-wardrobe" class="game-view">
+      <div class="play-topbar">
+        <div class="level-info">
+          <span class="badge-tag" style="background:#ff6b9d">👗 专属换装间</span>
+          <h2>我的皮肤 · 蛋仔衣橱（已拥有 <span id="wardrobe-owned-count">2</span> / <span id="wardrobe-total-count">34</span> 款）</h2>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="btn-wardrobe-to-shop" class="pill-btn home-btn">🛍️ 去皮肤商城淘新衣</button>
+          <button id="btn-wardrobe-to-blind" class="pill-btn anniv-btn">🎰 去抽盲盒</button>
+          <button class="pill-btn danger-btn btn-back-island">返回蛋仔岛</button>
+        </div>
+      </div>
+
+      <div class="wardrobe-layout">
+        <!-- 左侧：超大3D立体蛋仔高光旋转展示台 + 猫咪助手艾米同款联动展示 -->
+        <div class="wardrobe-stage-card">
+          <canvas id="wardrobe-canvas" width="330" height="300"></canvas>
+          <h3 id="wardrobe-curr-name" style="font-size:20px;color:#a61e4d">元气粉粉蛋</h3>
+          <p id="wardrobe-curr-desc" style="font-size:13px;color:#5c6278;text-align:center;line-height:1.45"></p>
+          <div class="reminder-pill" id="wardrobe-amy-sync" style="width:100%;text-align:center">
+            🐾 农场艾米同步穿搭：樱花粉蝴蝶结围兜
+          </div>
+        </div>
+
+        <!-- 右侧：分类筛选衣柜网格（已拥有优先、支持一键试穿或直接购买解锁） -->
+        <div class="wardrobe-closet-card">
+          <div class="filter-tabs" id="wardrobe-tabs">
+            <button class="filter-tab active" data-wtab="owned">✅ 我已拥有的皮肤</button>
+            <button class="filter-tab" data-wtab="all">✨ 全部图鉴(34款)</button>
+            <button class="filter-tab" data-wtab="cute">🍓 萌趣/水果/动物</button>
+            <button class="filter-tab" data-wtab="hero">👑 仙女/公主/英雄套</button>
+            <button class="filter-tab" data-wtab="blind">🦄 盲盒典藏款</button>
+          </div>
+          <div id="wardrobe-grid" class="closet-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 横版/闯关小游戏通用画布视图（主播的游戏、文具恰恰恰、卡车、超市、男生女生、水晶秘境等） -->
+    <section id="view-play" class="game-view">
+      <div class="play-topbar">
+        <div class="level-info">
+          <span class="badge-tag" id="play-category">主播的游戏一</span>
+          <h2 id="play-title">第1关：我被牌子骗了</h2>
+        </div>
+        <div class="partner-skills" id="skill-toolbar">
+          <!-- 动态渲染可用伙伴与本领按钮 -->
+        </div>
+        <button id="btn-quit-level" class="pill-btn danger-btn">返回蛋仔岛</button>
+      </div>
+
+      <div class="play-canvas-box">
+        <canvas id="play-canvas" width="1060" height="520"></canvas>
+        <div id="play-banner" class="play-banner hidden"></div>
+        <!-- 关卡触屏控制 -->
+        <div class="play-touch-controls">
+          <div class="touch-left">
+            <button id="touch-l">◀ 左移</button>
+            <button id="touch-r">右移 ▶</button>
+          </div>
+          <div class="touch-right">
+            <button id="touch-u">▲ 上/跳</button>
+            <button id="touch-d">▼ 下/滑</button>
+            <button id="touch-magic" class="magic-btn">✨ 魔法/互动</button>
+          </div>
+        </div>
+      </div>
+      <p id="play-tip" class="play-tip-bar"></p>
+    </section>
+
+    <!-- 3. 找爸爸的私房钱专属互动房间视图（主播的游戏二·第1关） -->
+    <section id="view-room-hunt" class="game-view">
+      <div class="play-topbar">
+        <div class="level-info">
+          <span class="badge-tag">主播的游戏二 · 第1关</span>
+          <h2>🔍 快找爸爸的私房钱（已找到 <span id="stash-count">0</span> / 6 处）</h2>
+        </div>
+        <div class="reminder-pill">💡 温馨提醒：这只是游戏里的寻宝玩法，现实中不要翻家人的东西哦！</div>
+        <button class="pill-btn danger-btn btn-back-island">返回蛋仔岛</button>
+      </div>
+      <div class="room-scene" id="room-scene">
+        <!-- 由 JS 绘制精致温馨的家庭6大角落可点击交互场景 -->
+      </div>
+    </section>
+
+    <!-- 4. 找考拉赢贝壳大奖视图 -->
+    <section id="view-koala" class="game-view">
+      <div class="play-topbar">
+        <div class="level-info">
+          <span class="badge-tag shell-tag">🐚 贝壳大奖挑战</span>
+          <h2 id="koala-scene-title">考拉森林大冒险（已找 <span id="koala-found">0</span> / <span id="koala-total">21</span> 只）</h2>
+        </div>
+        <div class="koala-stage-tabs" id="koala-tabs"></div>
+        <button class="pill-btn danger-btn btn-back-island">返回蛋仔岛</button>
+      </div>
+      <div class="koala-canvas-wrap">
+        <canvas id="koala-canvas" width="1060" height="520"></canvas>
+      </div>
+      <p class="play-tip-bar" id="koala-tip">仔细点开树冠、彩色树屋、池塘边！里面还藏着一只戴绿帽子的调皮考拉哦！找齐全部可得贝壳大奖（1贝壳=1000蛋币）！</p>
+    </section>
+
+    <!-- 5. 蛋仔农场：真实草地、温馨农舍小屋、风车谷仓与猫咪助手艾米 -->
+    <section id="view-farm" class="game-view">
+      <div class="play-topbar">
+        <div class="level-info">
+          <span class="badge-tag farm-tag">🏡 原版蛋仔农场 · 温馨田园庄园</span>
+          <h2>我的蛋仔农场 · 田园阿公与猫咪艾米的家</h2>
+        </div>
+        <div class="farm-actions-top">
+          <button id="btn-amy-river" class="pill-btn river-btn">🌊 带艾米去小河边戏水</button>
+          <button id="btn-amy-auto" class="pill-btn magic-pill">🐾 让艾米一键收种浇水</button>
+        </div>
+        <button class="pill-btn danger-btn btn-back-island">返回蛋仔岛</button>
+      </div>
+
+      <!-- 新增：农场真实草地、红顶农舍别墅、大风车、木栅栏、果树与小河全景动态画布！ -->
+      <div class="farm-panorama-box">
+        <canvas id="farm-canvas" width="1080" height="235"></canvas>
+      </div>
+
+      <div class="farm-layout">
+        <!-- 左侧：田园阿公 + 猫咪艾米状态卡片 + 14种丰富作物 -->
+        <aside class="farm-sidebar">
+          <div class="npc-card grandpa-card">
+            <div class="npc-avatar">👨‍🌾</div>
+            <div>
+              <h3>田园阿公</h3>
+              <p id="grandpa-msg">“欢迎来到绿草茵茵的蛋仔农舍！蛋币越多解锁的果蔬花卉就越丰富！”</p>
+            </div>
+          </div>
+
+          <div class="npc-card amy-card">
+            <div class="amy-visual" id="amy-visual-box">
+              <div class="amy-cat" id="amy-cat-icon">🐱</div>
+              <span class="amy-outfit-tag" id="amy-outfit-name">樱花粉蝴蝶结围兜</span>
+            </div>
+            <h3>农场助手：艾米</h3>
+            <p class="amy-desc" id="amy-status-desc">外衣随你的皮肤同步变高级！你学的本领越多，艾米一次帮种的田地越多！</p>
+            <div class="amy-meters">
+              <div>心情值：<strong id="amy-mood">100</strong> 💖</div>
+              <div>种田等级：<strong id="amy-power">Lv.1</strong> 🌱</div>
+            </div>
+          </div>
+
+          <div class="seed-selector">
+            <h4>🌱 选择农场种子（共 14 种四季作物）</h4>
+            <div id="seed-list" class="seed-list-scroll"></div>
+          </div>
+        </aside>
+
+        <!-- 右侧：9宫格肥沃农田地块与清澈河岸 -->
+        <div class="farm-main-area">
+          <div class="farm-toolbar">
+            <button class="tool-btn active" data-farmtool="plant">🌱 播种</button>
+            <button class="tool-btn" data-farmtool="water">🚿 水壶浇水</button>
+            <button class="tool-btn" data-farmtool="harvest">🧺 收获卖蛋币</button>
+          </div>
+          <div id="farm-plots" class="farm-plots-9"></div>
+          <div id="river-walk-area" class="river-walk-area">
+            <div class="river-water">
+              <span class="river-label">💧 农舍门前清澈小溪（点上方“带艾米去小河边戏水”看艾米在草地河岸扑蝴蝶！）</span>
+              <div id="river-anim-actor" class="river-actor">🎀 🐱</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 通用弹窗遮罩（商店、关卡选择、手册背包、流星雨许愿、过关结算） -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-card" id="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title">弹窗标题</h2>
+        <button id="modal-close" class="close-btn">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 顶部轻提示 Toast -->
+  <div id="toast-box" class="toast-box"></div>
+
+  <script>
+// 《蛋仔派对 · 首席设计师定制版》核心配置与规则数据
+
+const GAME_DATA = {
+  // 1. 蛋仔皮肤店（直购皮肤 + 盲盒池 + 原创替代套装折扣）
+  skins: [
+    {
+      id: "pink-egg",
+      name: "元气粉粉蛋（经典粉蛋）",
+      icon: "🎀",
+      color: "#ff85b3",
+      hat: "呆毛天线",
+      tier: 1,
+      price: 0,
+      shop: "default",
+      amyOutfit: "樱花粉蝴蝶结围兜",
+      amyIcon: "🐱",
+      desc: "正宗Q弹圆乎乎的立体粉蛋！头顶小呆毛、软萌腮红和小肉手，走起路来一蹦一跳！"
+    },
+    {
+      id: "cola-default",
+      name: "可口可乐蛋（气泡红蛋）",
+      icon: "🥤",
+      color: "#d62828",
+      hat: "气泡盖",
+      tier: 1,
+      price: 0,
+      shop: "default",
+      amyOutfit: "可乐红波点围巾",
+      amyIcon: "🐱",
+      desc: "主角本色！冒着快乐小气泡的可口可乐蛋（衣柜里免费切换粉蛋/可乐蛋）！"
+    },
+    {
+      id: "white-shirt",
+      name: "白色衬衫",
+      icon: "👔",
+      color: "#f8f9fa",
+      hat: "清爽领结",
+      tier: 1,
+      price: 1,
+      shop: "direct",
+      amyOutfit: "纯白小领结衬衫",
+      amyIcon: "🐱",
+      desc: "只要 1 个蛋币！干净帅气的白色小衬衫！"
+    },
+    {
+      id: "strawberry-cute",
+      name: "草莓可可爱爱装",
+      icon: "🍓",
+      color: "#ff758f",
+      hat: "绿叶草莓帽",
+      tier: 2,
+      price: 120,
+      shop: "direct",
+      amyOutfit: "甜心草莓小披肩",
+      amyIcon: "😺",
+      desc: "粉粉嫩嫩的草莓外壳，跑起来甜甜的！"
+    },
+    {
+      id: "little-sheep",
+      name: "软绵绵小绵羊装",
+      icon: "🐑",
+      color: "#fff3e6",
+      hat: "弯弯羊角",
+      tier: 2,
+      price: 150,
+      shop: "direct",
+      amyOutfit: "蓬松羊毛小斗篷",
+      amyIcon: "😺",
+      desc: "像云朵一样软乎乎的动物外壳！"
+    },
+    {
+      id: "knight-armor",
+      name: "闪亮勇士盔甲",
+      icon: "🛡️",
+      color: "#adb5bd",
+      hat: "银色骑士盔",
+      tier: 3,
+      price: 260,
+      shop: "direct",
+      amyOutfit: "皇家小骑士银甲",
+      amyIcon: "😼",
+      desc: "帅气威风的盔甲装，探索秘境超有安全感！"
+    },
+    {
+      id: "fairy-butterfly",
+      name: "少女仙女蝴蝶装",
+      icon: "🦋",
+      color: "#f783ac",
+      hat: "精致闪耀皇冠",
+      wings: true,
+      canFlyFree: true,
+      tier: 5,
+      price: 1500,
+      shop: "direct", // 不进盲盒，只在皮肤店直购！
+      amyOutfit: "星光蝴蝶仙女纱裙+小皇冠",
+      amyIcon: "😻",
+      desc: "【镇店之宝·不进盲盒】头戴精致皇冠，背后闪闪发光翅膀，亮亮的蝴蝶裙！穿上直接能飞，所有魔法本领全部免费无限用！"
+    },
+
+    // 原创联动风格套装一：七彩藤蔓六兄弟（原创角色，保留小朋友“单买300、整套1066”规则）
+    { id: "vine-bro-1", name: "大力红藤娃", icon: "🌺", color: "#ff4d4f", tier: 3, price: 300, shop: "bundle-bros", bundleId: "six-bros", amyOutfit: "红藤小战袍", amyIcon: "😼", desc: "藤蔓六兄弟老大，力大无穷！（单买300币，整套6个只要1066币）" },
+    { id: "vine-bro-2", name: "千里橙藤娃", icon: "🍊", color: "#ffa940", tier: 3, price: 300, shop: "bundle-bros", bundleId: "six-bros", amyOutfit: "橙光小披风", amyIcon: "😼", desc: "藤蔓六兄弟老二，眼明耳聪！" },
+    { id: "vine-bro-3", name: "铜头黄藤娃", icon: "🌻", color: "#ffd666", tier: 3, price: 300, shop: "bundle-bros", bundleId: "six-bros", amyOutfit: "金铃小护甲", amyIcon: "😼", desc: "藤蔓六兄弟老三，刀枪不入！" },
+    { id: "vine-bro-4", name: "烈火绿藤娃", icon: "🍀", color: "#73d13d", tier: 3, price: 300, shop: "bundle-bros", bundleId: "six-bros", amyOutfit: "翠叶小马甲", amyIcon: "😼", desc: "藤蔓六兄弟老四，热情如火！" },
+    { id: "vine-bro-5", name: "涌泉青藤娃", icon: "💧", color: "#36cfc9", tier: 3, price: 300, shop: "bundle-bros", bundleId: "six-bros", amyOutfit: "水波小礼服", amyIcon: "😼", desc: "藤蔓六兄弟老五，清泉环绕！" },
+    { id: "vine-bro-6", name: "隐身蓝藤娃", icon: "💠", color: "#597ef7", tier: 3, price: 300, shop: "bundle-bros", bundleId: "six-bros", amyOutfit: "星雾隐身衣", amyIcon: "😼", desc: "藤蔓六兄弟老六，来去如风！" },
+
+    // 原创联动风格套装二：星梦双子公主（原创角色，保留“单买300、整套两个只要300”超值规则）
+    { id: "twin-princess-moon", name: "月露花仙公主", icon: "🌙", color: "#b37feb", tier: 4, price: 300, shop: "bundle-princess", bundleId: "twin-princess", amyOutfit: "月光蕾丝公主裙", amyIcon: "😻", desc: "星梦双子公主之一！（单买1位300币，整套2位也只要300币，买一套超划算！）" },
+    { id: "twin-princess-rose", name: "蔷薇星仙公主", icon: "🌹", color: "#ff85c0", tier: 4, price: 300, shop: "bundle-princess", bundleId: "twin-princess", amyOutfit: "蔷薇花瓣礼服裙", amyIcon: "😻", desc: "星梦双子公主之二！裙摆飘落花瓣！" },
+
+    // 原创口袋机器喵皮肤（致敬神奇道具伙伴的原创未来萌宠装，放进天猫百货/皮肤店）
+    { id: "pocket-robo", name: "未来百宝蓝喵装", icon: "🛎️", color: "#339af0", tier: 4, price: 280, shop: "tmall", cat: "cute", amyOutfit: "金色铃铛次元礼服", amyIcon: "😻", desc: "【天猫商店精选】挂着金色小铃铛与百宝口袋的原创未来喵喵外壳！" },
+    { id: "pineapple-king", name: "阳光菠萝果果装", icon: "🍍", color: "#fcc419", tier: 2, price: 99, shop: "tmall", cat: "cute", amyOutfit: "热带菠萝草帽装", amyIcon: "😺", desc: "【天猫商店精选】香甜水果外壳，夏日活力满满！" },
+
+    // ====== 新增扩充：原版蛋仔潮流街 & 萌趣水果动物系列 ======
+    { id: "yellow-ori", name: "元气丸子黄蛋", icon: "⭐", color: "#ffd43b", tier: 1, price: 10, shop: "direct", cat: "cute", amyOutfit: "向日葵黄领巾", amyIcon: "🐱", desc: "原版蛋仔岛超经典小黄蛋，阳光开朗！" },
+    { id: "blue-ori", name: "海盐困困蓝蛋", icon: "💤", color: "#4dabf7", tier: 1, price: 10, shop: "direct", cat: "cute", amyOutfit: "海盐蓝睡帽", amyIcon: "🐱", desc: "原版经典小蓝蛋，软乎乎超治愈！" },
+    { id: "peach-jelly", name: "水蜜桃果冻蛋", icon: "🍑", color: "#ffa8a8", tier: 2, price: 88, shop: "direct", cat: "cute", amyOutfit: "蜜桃粉纱巾", amyIcon: "😺", desc: "Q弹水润的水蜜桃水果外壳！" },
+    { id: "grape-soda", name: "紫葡萄汽水蛋", icon: "🍇", color: "#9775fa", tier: 2, price: 95, shop: "direct", cat: "cute", amyOutfit: "葡萄紫蝴蝶结", amyIcon: "😺", desc: "冒着甜美紫气泡的水果汽水装！" },
+    { id: "panda-bamboo", name: "竹林滚滚熊猫装", icon: "🐼", color: "#dee2e6", tier: 3, price: 180, shop: "direct", cat: "cute", amyOutfit: "黑白熊猫绒绒衣", amyIcon: "😼", desc: "国宝圆滚滚动物外壳，抱着翠竹超憨厚！" },
+    { id: "bunny-candy", name: "垂耳奶糖兔兔装", icon: "🐰", color: "#ffdeeb", tier: 3, price: 199, shop: "direct", cat: "cute", amyOutfit: "长耳兔兔毛绒裙", amyIcon: "😻", desc: "长长的粉白兔耳朵跑起来一甩一甩！" },
+    { id: "shiba-inu", name: "柴犬旺旺团子装", icon: "🐕", color: "#f08c00", tier: 2, price: 160, shop: "direct", cat: "cute", amyOutfit: "小柴犬铃铛项圈", amyIcon: "😺", desc: "摇着卷尾巴的暖心小柴犬外壳！" },
+    { id: "frog-raincoat", name: "荷叶青蛙雨衣蛋", icon: "🐸", color: "#51cf66", tier: 2, price: 135, shop: "direct", cat: "cute", amyOutfit: "翠绿荷叶小斗篷", amyIcon: "😺", desc: "下雨天去农场踩水最适合的青蛙装！" },
+    { id: "boba-milktea", name: "黑糖珍珠奶茶蛋", icon: "🧋", color: "#e6ccb2", tier: 3, price: 168, shop: "tmall", cat: "cute", amyOutfit: "香浓奶茶小围裙", amyIcon: "😺", desc: "【天猫商店精选】头插吸管、肚里装着Q弹珍珠！" },
+    { id: "icecream-cone", name: "甜筒冰淇淋蛋", icon: "🍦", color: "#fff0f6", tier: 3, price: 175, shop: "tmall", cat: "cute", amyOutfit: "脆皮甜筒小礼帽", amyIcon: "😺", desc: "【天猫商店精选】三色雪球加脆筒裙摆！" },
+
+    // ====== 新增扩充：皇室仙子与传奇英雄系列 ======
+    { id: "mermaid-pearl", name: "深海人鱼公主装", icon: "🧜‍♀️", color: "#22b8cf", wings: true, tier: 4, price: 520, shop: "direct", cat: "hero", amyOutfit: "幻彩珍珠鱼尾裙", amyIcon: "😻", desc: "自带贝壳珠光薄纱背饰，宛如海底小公主！" },
+    { id: "cloud-angel", name: "云端羽翼小天使", icon: "👼", color: "#f1f3f5", wings: true, tier: 4, price: 580, shop: "direct", cat: "hero", amyOutfit: "纯白洁白小羽翼", amyIcon: "😻", desc: "背后展开轻盈白翅膀，头顶金色光环！" },
+    { id: "dragon-prince", name: "赤焰小龙王战甲", icon: "🐉", color: "#fa5252", tier: 4, price: 490, shop: "direct", cat: "hero", amyOutfit: "金鳞小龙披风", amyIcon: "😼", desc: "威风凛凛的金色龙角与火焰披风！" },
+    { id: "star-wizard", name: "星月大魔法师袍", icon: "🧙", color: "#5f3dc4", tier: 3, price: 320, shop: "direct", cat: "hero", amyOutfit: "星空尖顶巫师帽", amyIcon: "😼", desc: "缀满金星的丝绒斗篷，放玩创者魔法超帅气！" },
+
+    // 盲盒专属池皮肤（平时400币抽，周年庆200币抽）
+    { id: "blind-melon", name: "冰镇西瓜蛋", icon: "🍉", color: "#51cf66", tier: 3, shop: "blind", cat: "blind", amyOutfit: "清爽西瓜小背心", amyIcon: "😺", desc: "【盲盒限定】清凉一夏的水果外壳！" },
+    { id: "blind-dino", name: "嗷呜小恐龙装", icon: "🦖", color: "#20c997", tier: 3, shop: "blind", cat: "blind", amyOutfit: "萌萌恐龙连体衣", amyIcon: "😼", desc: "【盲盒限定】摇头晃脑的小恐龙动物外壳！" },
+    { id: "blind-astronaut", name: "银河宇航员蛋", icon: "👨‍🚀", color: "#748ffc", tier: 4, shop: "blind", cat: "blind", amyOutfit: "太空星航披风", amyIcon: "😻", desc: "【盲盒稀有】穿上去宇宙星空找考拉超搭！" },
+    { id: "blind-rainbow", name: "彩虹独角兽蛋", icon: "🦄", color: "#e599f7", wings: true, tier: 4, shop: "blind", cat: "blind", amyOutfit: "幻彩独角兽华服", amyIcon: "😻", desc: "【盲盒隐藏款】自带七彩祥云翅膀特效！" },
+    { id: "blind-mecha", name: "极光机甲战神蛋", icon: "🤖", color: "#15aabf", tier: 4, shop: "blind", cat: "blind", amyOutfit: "赛博能量战甲", amyIcon: "😼", desc: "【盲盒隐藏款】炫酷激光面罩与推进器！" },
+    { id: "blind-sakura", name: "樱花花嫁仙子蛋", icon: "🌸", color: "#faa2c1", wings: true, tier: 5, shop: "blind", cat: "blind", amyOutfit: "落樱缤纷花嫁纱", amyIcon: "😻", desc: "【盲盒至臻款】梦幻樱花羽翼与花冠！" }
+  ],
+
+  bundles: [
+    {
+      id: "six-bros",
+      name: "🌺 七彩藤蔓六兄弟·整套大礼包",
+      skinIds: ["vine-bro-1", "vine-bro-2", "vine-bro-3", "vine-bro-4", "vine-bro-5", "vine-bro-6"],
+      singlePrice: 300,
+      bundlePrice: 1066,
+      desc: "原创英雄六兄弟！单买一个 300 蛋币（共1800币），整套打包特惠只要 1066 蛋币！"
+    },
+    {
+      id: "twin-princess",
+      name: "👑 星梦双子两位公主·整套礼包",
+      skinIds: ["twin-princess-moon", "twin-princess-rose"],
+      singlePrice: 300,
+      bundlePrice: 300,
+      desc: "两位原创仙子公主！单买一个 300 蛋币，整套两个加起来也只要 300 蛋币！买整套等于白送一位！"
+    }
+  ],
+
+  // 2. 本领商店套餐（本领比较便宜）
+  skillPackages: [
+    {
+      id: "pkg-1",
+      name: "⚡ 本领套餐一（闯关三件套）",
+      price: 50,
+      skills: ["wallPass", "flyCarpet", "ironHead"],
+      desc: "包含：无限穿墙术 + 无限魔鬼鱼飞毯 + 无限铁头撞！只要 50 蛋币！"
+    },
+    {
+      id: "pkg-2",
+      name: "📦 本领套餐二（变形神奇包）",
+      price: 60,
+      skills: ["stepBox", "shrink", "giant"],
+      desc: "包含：无限垫脚箱 + 无限变小 + 无限变大！因为有变大变小所以卖 60 蛋币！"
+    },
+    {
+      id: "pkg-3",
+      name: "🌟 本领套餐三（设计师拓展：磁铁与护盾）",
+      price: 45,
+      skills: ["coinMagnet", "bubbleShield"],
+      desc: "包含：无限吸蛋币磁铁 + 无限泡泡护盾（防果冻怪与剪刀一次）！只要 45 蛋币！"
+    }
+  ],
+
+  skillMeta: {
+    flyCarpet: { name: "魔鬼鱼飞毯", icon: "🐟", desc: "魔鬼鱼蛋仔变身飞毯，没桥也能飞过河与陷阱" },
+    ironHead: { name: "铁头撞撞撞", icon: "🪨", desc: "铁头沙沙沙猛冲撞碎木板、碎石与果冻怪" },
+    wallPass: { name: "穿墙术", icon: "👻", desc: "穿过封闭石门、铅笔墙与障碍" },
+    stepBox: { name: "垫脚箱", icon: "📦", desc: "脚下生成垫脚木箱，轻松跳上高台" },
+    shrink: { name: "变小术", icon: "🐜", desc: "身体变迷你，钻过低矮缝隙与剪刀下方" },
+    giant: { name: "变大术", icon: "🦕", desc: "身体变巨大，大步跨过宽坑并震飞小怪" },
+    coinMagnet: { name: "吸币磁铁", icon: "🧲", desc: "自动把周围藏起来的蛋币吸过来" },
+    bubbleShield: { name: "泡泡护盾", icon: "🫧", desc: "抵挡一次尖刺、剪刀或变异蛋撞击" }
+  },
+
+  // 3. 三本秘密手册（中级与终极绝不卖钱，保护公平！）
+  manuals: {
+    basic: {
+      id: "basic",
+      name: "📘 普通手册",
+      canBuy: true,
+      price: 200,
+      source: "可在商店花 200 蛋币购买，或玩游戏掉落",
+      secrets: [
+        "技巧1：《我被牌子骗了》一踩上摇晃木桥别慌，马上往桥边紫色传送门靠就能瞬间到对岸！",
+        "技巧2：《别怕，我会接住你》掉下去有蹦蹦床接住，趁弹起最高点按右键飞得最远！",
+        "技巧3：农场里先播种再用水壶浇水，作物成熟速度翻倍；逗艾米去河边玩能增加收获奖励！"
+      ]
+    },
+    medium: {
+      id: "medium",
+      name: "📙 中级手册（非卖品·公平掉落）",
+      canBuy: false,
+      price: 0,
+      source: "不能用蛋币买！只能在闯关胜利时随机掉落（防止有钱玩家直接买秘密）",
+      secrets: [
+        "捷径1：《文具恰恰恰》里粉色方块踩上去 0.6 秒就会碎，连跳不停留就能当跳板冲刺！",
+        "捷径2：《寻找超市》货架顶层藏着 3 枚闪亮蛋币，用魔鬼鱼飞毯或垫脚箱一秒就能拿到！",
+        "捷径3：在蛋仔岛摩天轮下方来回走动，更容易触发脚下突然塌陷的《水晶大探秘》秘境！"
+      ]
+    },
+    ultimate: {
+      id: "ultimate",
+      name: "📕 终极手册（传说非卖品）",
+      canBuy: false,
+      price: 0,
+      source: "最难得到！绝不出售，仅在高难度派对/秘境/卡车决战通关时稀有掉落！",
+      secrets: [
+        "🐚 贝壳秘密位置1：《考拉森林大冒险》里那只戴绿帽子的调皮考拉，就藏在右上角彩色树屋的小窗户边！找到它额外送惊喜！",
+        "🐚 贝壳秘密位置2：开启【周年庆流星雨】许愿时，选择“神秘贝壳祝福”可直接获得珍贵贝壳线索！",
+        "🐚 贝壳秘密位置3：打败水晶秘境的《水晶之王》高概率直接掉落整颗贝壳（价值1000蛋币）！"
+      ]
+    }
+  },
+
+  // 4. 找考拉场景配置（按小朋友新要求：大幅减少考拉数量不浪费时间，但把每只考拉藏得更深更隐蔽！）
+  koalaStages: [
+    { id: "forest", name: "1. 考拉森林大冒险", count: 6, shells: 1, bgTop: "#a3e635", bgBot: "#4d7c0f", theme: "茂密桉树叶缝隙、树屋窗后、荷叶底下（精简6只深藏考拉，含戴绿帽子的调皮考拉！）" },
+    { id: "park", name: "2. 欢乐游乐园", count: 8, shells: 2, bgTop: "#ffd8a8", bgBot: "#f76707", theme: "旋转木马后面、爆米花桶里、气球堆深处（深藏8只→得2贝壳）" },
+    { id: "ocean", name: "3. 奇妙海底世界", count: 10, shells: 3, bgTop: "#3bc9db", bgBot: "#0b7285", theme: "大珊瑚丛背后、潜水艇舷窗、海草深处（深藏10只→得3贝壳）" },
+    { id: "cloud", name: "4. 梦幻云上城堡", count: 12, shells: 4, bgTop: "#e5dbff", bgBot: "#7048e8", theme: "棉花糖厚云朵里、彩虹桥柱后（深藏12只→得4贝壳）" },
+    { id: "space", name: "5. 璀璨宇宙星空", count: 15, shells: 5, bgTop: "#1e1b4b", bgBot: "#312e81", theme: "土星光环后、陨石坑与太空舱背面（深藏15只终极5贝壳大奖！）" }
+  ],
+
+  // 5. 蛋仔农场 14 种四季丰富作物（蛋币越多解锁越多：果蔬、粮食、鲜花与奇幻果实！）
+  crops: [
+    { id: "garlic", name: "香香大蒜", icon: "🧄", unlockCoins: 0, cost: 2, reward: 9, desc: "初始作物！好种又快熟" },
+    { id: "wheat", name: "金黄小麦", icon: "🌾", unlockCoins: 0, cost: 4, reward: 14, desc: "初始作物！做蛋仔面包最香" },
+    { id: "carrot", name: "甜脆胡萝卜", icon: "🥕", unlockCoins: 30, cost: 6, reward: 20, desc: "30币解锁！兔兔蛋最爱" },
+    { id: "rice", name: "江南水稻", icon: "🍚", unlockCoins: 60, cost: 8, reward: 26, desc: "60币解锁！沉甸甸白米饭" },
+    { id: "tomato", name: "红彤彤番茄", icon: "🍅", unlockCoins: 100, cost: 11, reward: 34, desc: "100币解锁！酸甜多汁" },
+    { id: "apple", name: "红富士苹果", icon: "🍎", unlockCoins: 150, cost: 15, reward: 45, desc: "150币解锁！农舍果园招牌" },
+    { id: "corn", name: "奶油甜玉米", icon: "🌽", unlockCoins: 220, cost: 20, reward: 60, desc: "220币解锁！金灿灿大丰收" },
+    { id: "strawberry", name: "甜心大草莓", icon: "🍓", unlockCoins: 300, cost: 26, reward: 78, desc: "300币解锁！艾米最爱果香" },
+    { id: "watermelon", name: "冰镇大西瓜", icon: "🍉", unlockCoins: 420, cost: 35, reward: 105, desc: "420币解锁！圆滚滚像蛋仔" },
+    { id: "sunflower", name: "微笑向日葵", icon: "🌻", unlockCoins: 550, cost: 45, reward: 135, desc: "550币解锁！把农舍装扮得超美" },
+    { id: "peach", name: "仙境水蜜桃", icon: "🍑", unlockCoins: 700, cost: 58, reward: 175, desc: "700币解锁！粉嫩多汁" },
+    { id: "grape", name: "紫晶玫瑰葡", icon: "🍇", unlockCoins: 880, cost: 72, reward: 220, desc: "880币解锁！一串串亮晶晶" },
+    { id: "pineapple", name: "黄金凤梨王", icon: "🍍", unlockCoins: 1100, cost: 90, reward: 280, desc: "1100币解锁！热带果园之王" },
+    { id: "crystalFruit", name: "梦幻星虹果", icon: "💎", unlockCoins: 1500, cost: 120, reward: 380, desc: "1500币解锁！蛋仔庄园传说神果" }
+  ],
+
+  // 6. 爸爸的私房钱 6 个藏钱地点（主播的游戏二·第1关）
+  dadStashes: [
+    { id: "curtain", name: "阳台的窗帘里", icon: "🪟", desc: "微风吹起阳台纱帘，后面好像夹着一个小信封？" },
+    { id: "tv", name: "电视机后面", icon: "📺", desc: "客厅大电视机的背板缝隙，探头看看！" },
+    { id: "sofa", name: "沙发底下", icon: "🛋️", desc: "软软的长沙发底下，铁头沙沙沙帮着趴下找找！" },
+    { id: "bath", name: "洗澡间的柜子上", icon: "🚿", desc: "洗澡间高高的镜柜顶上，踩垫脚箱够一够！" },
+    { id: "bed", name: "孩子的床底下", icon: "🛏️", desc: "自己的小床底下居然也藏着一枚亮晶晶蛋币！" },
+    { id: "book", name: "妈妈化妆桌抽屉里的书里面", icon: "📖", desc: "最隐秘的一处！抽屉故事书里夹着私房钱！" }
+  ]
+};
+
+</script>
+  <script>
+// 《蛋仔派对》全部闯关关卡配置与横版/俯视多模式物理玩法引擎
+// 每一个小关卡终点都有黄银色写着【胜利】的小纸条！
+// 难度越高，蛋币越多；特别简单的关卡（如《别怕，我会接住你》）得一半蛋币！
+
+const LEVEL_GROUPS = {
+  host1: {
+    title: "🎬 主播的游戏一（经典四关）",
+    desc: "每四个小游戏组成一个主播的游戏！和魔鬼鱼蛋仔、铁头沙沙沙一起闯关！",
+    levels: [
+      {
+        id: "h1-1",
+        group: "主播的游戏一",
+        name: "第1关：我被牌子骗了",
+        difficulty: "普通",
+        rewardCoins: 24,
+        entryFee: 0,
+        unlockCoins: 0,
+        tip: "牌子写着“木桥不晃，可以走过去”，结果一踩上去桥就剧烈摇晃！稳住别掉下河，走进旁边的紫色传送门或召唤魔鬼鱼飞毯直达对岸【胜利】小纸条！",
+        worldWidth: 1200,
+        mode: "bridge-trick"
+      },
+      {
+        id: "h1-2",
+        group: "主播的游戏一",
+        name: "第2关：铁头撞撞撞",
+        difficulty: "普通",
+        rewardCoins: 28,
+        entryFee: 0,
+        unlockCoins: 0,
+        tip: "厚石墙每次只能进铁头沙沙沙一个人！你和魔鬼鱼被困在门外啦——快去触碰发光的【穿墙术】气泡学会本领，直接穿墙过去拿【胜利】小纸条！",
+        worldWidth: 1250,
+        mode: "iron-wall"
+      },
+      {
+        id: "h1-3",
+        group: "主播的游戏一",
+        name: "第3关：恐怖的峡谷",
+        difficulty: "微难",
+        rewardCoins: 36,
+        entryFee: 0,
+        unlockCoins: 0,
+        tip: "峡谷里纸人突然跳出来吓得三人跳起来！快捡起空中“玩创者”送的金色魔法球，按【✨魔法/空格键】一起发射魔法打败纸人，冲向【胜利】小纸条！",
+        worldWidth: 1350,
+        mode: "spooky-canyon"
+      },
+      {
+        id: "h1-4",
+        group: "主播的游戏一",
+        name: "第4关：别怕，我会接住你",
+        difficulty: "特别简单（拿一半蛋币）",
+        rewardCoins: 12, // 普通24的一半！严格执行小朋友规则
+        entryFee: 0,
+        unlockCoins: 0,
+        tip: "轻松快乐跑酷！踩垫子一个个跳过去，低矮处按【下键】滑过去；就算不小心掉下去也别怕，底下全是软软的蹦蹦床接住你！（简单关奖励一半：12蛋币）",
+        worldWidth: 1400,
+        mode: "trampoline-parkour"
+      }
+    ]
+  },
+
+  host2: {
+    title: "🎬 主播的游戏二（四关连播）",
+    desc: "第一关找爸爸的私房钱，后面三关由AI搭档为你精心补齐，凑满四关！",
+    levels: [
+      {
+        id: "h2-1",
+        group: "主播的游戏二",
+        name: "第1关：快找爸爸的私房钱",
+        difficulty: "寻宝",
+        rewardCoins: 6, // 每找到1处得1蛋币，共6处+通关额外彩蛋
+        entryFee: 0,
+        unlockCoins: 0,
+        isRoomHunt: true,
+        tip: "三个好伙伴一起在家里6个角落找私房钱，每找到一个得1个蛋币！（现实中千万不要翻家人的东西哦）"
+      },
+      {
+        id: "h2-2",
+        group: "主播的游戏二",
+        name: "第2关：魔鬼鱼飞毯渡大河",
+        difficulty: "普通",
+        rewardCoins: 26,
+        entryFee: 0,
+        unlockCoins: 0,
+        tip: "大河上根本没有桥！点击上方【魔鬼鱼飞毯】让善良的魔鬼鱼蛋仔变成飞毯带你过河，收集河面藏着的蛋币冲向【胜利】小纸条！",
+        worldWidth: 1450,
+        mode: "manta-river"
+      },
+      {
+        id: "h2-3",
+        group: "主播的游戏二",
+        name: "第3关：大小变变变迷宫",
+        difficulty: "困难",
+        rewardCoins: 42,
+        entryFee: 0,
+        unlockCoins: 0,
+        tip: "前面有超窄老鼠洞，后面有超宽大深沟！捡场景里的【变小糖果】钻窄洞、【变大糖果】跨深沟（或直接用本领商店套餐二）冲向【胜利】纸条！",
+        worldWidth: 1550,
+        mode: "size-maze"
+      },
+      {
+        id: "h2-4",
+        group: "主播的游戏二",
+        name: "第4关：木板阵大冲锋",
+        difficulty: "困难",
+        rewardCoins: 48,
+        entryFee: 0,
+        unlockCoins: 0,
+        tip: "五道打不开的厚木板挡住去路！呼叫好朋友【铁头沙沙沙】用铁头一路撞破所有木板，直奔闪闪发光的【胜利】小纸条！",
+        worldWidth: 1550,
+        mode: "plank-smash"
+      }
+    ]
+  },
+
+  host3: {
+    title: "🎬 主播的游戏三（甜品王国四关）",
+    desc: "每四个小游戏组成一个主播的游戏！勇闯原版蛋仔风甜品机关城！",
+    levels: [
+      { id: "h3-1", group: "主播的游戏三", name: "第1关：翻滚吧蛋糕卷", difficulty: "普通", rewardCoins: 28, entryFee: 0, unlockCoins: 0, tip: "跳过滚来的草莓奶油卷与摇晃饼干桥，冲向黄银色【胜利】纸条！", worldWidth: 1450, mode: "cheer-run" },
+      { id: "h3-2", group: "主播的游戏三", name: "第2关：果冻布丁弹弹乐", difficulty: "特别简单（拿一半蛋币）", rewardCoins: 14, entryFee: 0, unlockCoins: 0, tip: "满地Q弹布丁蹦蹦床接住你！轻松飞跃糖果柱拿一半蛋币！", worldWidth: 1400, mode: "trampoline-parkour" },
+      { id: "h3-3", group: "主播的游戏三", name: "第3关：巧克力威化迷城", difficulty: "中等", rewardCoins: 38, entryFee: 0, unlockCoins: 0, tip: "用铁头撞碎脆威化墙、捡穿墙术穿夹心石门！", worldWidth: 1500, mode: "iron-wall" },
+      { id: "h3-4", group: "主播的游戏三", name: "第4关：决战焦糖果冻王", difficulty: "微难", rewardCoins: 46, entryFee: 0, unlockCoins: 0, tip: "捡玩创者魔法球打败守关的大果冻怪，摸到【胜利】小纸条！", worldWidth: 1600, mode: "spooky-canyon" }
+    ]
+  },
+
+  host4: {
+    title: "🎬 主播的游戏四（海底奇遇四关）",
+    desc: "魔鬼鱼蛋仔的主场冒险！飞越珊瑚漩涡与珍珠水道！",
+    levels: [
+      { id: "h4-1", group: "主播的游戏四", name: "第1关：真假珊瑚浮桥", difficulty: "普通", rewardCoins: 30, entryFee: 0, unlockCoins: 0, tip: "小心晃动的珊瑚桥与粉色碎裂贝壳砖，找传送门直达对岸！", worldWidth: 1350, mode: "bridge-trick" },
+      { id: "h4-2", group: "主播的游戏四", name: "第2关：魔鬼鱼极速滑水道", difficulty: "普通", rewardCoins: 34, entryFee: 0, unlockCoins: 0, tip: "召唤魔鬼鱼飞毯飞越大海沟，收集海面闪亮蛋币！", worldWidth: 1550, mode: "manta-river" },
+      { id: "h4-3", group: "主播的游戏四", name: "第3关：深海沉船窄舱探险", difficulty: "困难", rewardCoins: 48, entryFee: 0, unlockCoins: 0, tip: "吃变小糖果钻过沉船窗户、吃变大糖果撞开朽木门！", worldWidth: 1600, mode: "size-maze" },
+      { id: "h4-4", group: "主播的游戏四", name: "第4关：海底超市寻蛋记", difficulty: "困难", rewardCoins: 56, entryFee: 0, unlockCoins: 0, tip: "在海底便利店躲开果冻水母，救出3只迷路小蛋仔！", worldWidth: 1700, mode: "supermarket" }
+    ]
+  },
+
+  host5: {
+    title: "🎬 主播的游戏五（云端太空四关）",
+    desc: "第五部大冒险！冲上云霄与星际跑酷赛道！",
+    levels: [
+      { id: "h5-1", group: "主播的游戏五", name: "第1关：云朵蹦床接住你", difficulty: "特别简单（拿一半蛋币）", rewardCoins: 15, entryFee: 0, unlockCoins: 0, tip: "软绵绵白云蹦床全程兜底，闭着眼睛跳都不会输！", worldWidth: 1450, mode: "trampoline-parkour" },
+      { id: "h5-2", group: "主播的游戏五", name: "第2关：星际陨石木板阵", difficulty: "困难", rewardCoins: 52, entryFee: 0, unlockCoins: 0, tip: "和铁头沙沙沙一起撞破五道太空木障冲向终点！", worldWidth: 1600, mode: "plank-smash" },
+      { id: "h5-3", group: "主播的游戏五", name: "第3关：银河文具大暴走", difficulty: "高难", rewardCoins: 68, entryFee: 0, unlockCoins: 0, tip: "失重感长赛道！跳剪刀、绕铅笔、飞跃粉色碎裂砖！", worldWidth: 2200, mode: "stationery-long" },
+      { id: "h5-4", group: "主播的游戏五", name: "第4关：星耀水晶大决战", difficulty: "压轴巨献", rewardCoins: 88, entryFee: 0, unlockCoins: 0, tip: "用玩创者魔法击败星际变异蛋与水晶领主，赢取丰厚蛋币！", worldWidth: 1850, mode: "crystal-realm" }
+    ]
+  },
+
+  park: {
+    title: "🎠 原版蛋仔乐园 · 12大人气工坊地图",
+    desc: "还原原版蛋仔乐园工坊热门图！有跑酷、加速滑道、蹦床微风图、躲猫猫寻宝，难度越高蛋币越多！",
+    levels: [
+      { id: "park-cheer", group: "蛋仔乐园·人气跑酷", name: "1. 男生女生快加油", difficulty: "轻快", rewardCoins: 24, entryFee: 0, unlockCoins: 0, tip: "经典水上阳光冲关赛道！踩加速带飞跃粉色碎裂台直奔【胜利】纸条！", worldWidth: 1500, mode: "cheer-run" },
+      { id: "park-rainbow", group: "蛋仔乐园·竞速热图", name: "2. 彩虹瀑布大滑梯", difficulty: "特别简单(一半币)", rewardCoins: 12, entryFee: 0, unlockCoins: 0, tip: "全程加速带配蹦蹦床兜底，爽快一滑到底！", worldWidth: 1450, mode: "trampoline-parkour" },
+      { id: "park-candy", group: "蛋仔乐园·糖果工坊", name: "3. 蜜糖豆豆冲冲冲", difficulty: "普通", rewardCoins: 28, entryFee: 0, unlockCoins: 0, tip: "马卡龙配色跳台，躲开调皮小铅笔滚筒冲过终点！", worldWidth: 1550, mode: "cheer-run" },
+      { id: "park-pinkglass", group: "蛋仔乐园·心跳陷阱", name: "4. 步步惊心粉粉砖", difficulty: "刺激", rewardCoins: 45, entryFee: 0, unlockCoins: 0, tip: "原版超火碎砖玩法！脚下粉色方块踩上去马上碎，连跳别停！", worldWidth: 2000, mode: "stationery-long" },
+      { id: "park-hide", group: "蛋仔乐园·趣味搜寻", name: "5. 便利店躲猫猫大作战", difficulty: "中等", rewardCoins: 42, entryFee: 0, unlockCoins: 0, tip: "找出躲在超市货架上的3只变身小蛋仔和私藏蛋币！", worldWidth: 1650, mode: "supermarket" },
+      { id: "park-giant", group: "蛋仔乐园·奇趣变形", name: "6. 巨人国与小人国奇遇", difficulty: "中等", rewardCoins: 40, entryFee: 0, unlockCoins: 0, tip: "吃糖果一会儿变迷你钻桌底，一会儿变巨人跨鸿沟！", worldWidth: 1550, mode: "size-maze" },
+      { id: "park-skyfly", group: "蛋仔乐园·治愈风景", name: "7. 乘着魔鬼鱼游云海", difficulty: "轻松", rewardCoins: 26, entryFee: 0, unlockCoins: 0, tip: "开启魔鬼鱼飞毯在云海河道上自由翱翔捡满天蛋币！", worldWidth: 1500, mode: "manta-river" },
+      { id: "park-ghosthouse", group: "蛋仔乐园·微恐解谜", name: "8. 古堡小幽灵捉迷藏", difficulty: "中等", rewardCoins: 38, entryFee: 0, unlockCoins: 0, tip: "南瓜灯古堡探险，跳过小纸人冲向终点【胜利】纸条！", worldWidth: 1550, mode: "spook-castle" },
+      { id: "park-smash", group: "蛋仔乐园·解压爽图", name: "9. 铁头一路撞到底", difficulty: "超爽解压", rewardCoins: 36, entryFee: 0, unlockCoins: 0, tip: "超解压破坏图！呼叫铁头沙沙沙把挡路木板全部撞飞！", worldWidth: 1550, mode: "plank-smash" },
+      { id: "park-kart", group: "蛋仔乐园·载具狂飙", name: "10. 蛋仔高速卡车杯", difficulty: "刺激竞速", rewardCoins: 58, entryFee: 0, unlockCoins: 0, tip: "开上大卡车在乐园高速路狂飙超车！", worldWidth: 2100, mode: "truck-race" },
+      { id: "park-desk", group: "蛋仔乐园·课桌跑酷", name: "11. 逃离巨人文具盒", difficulty: "困难", rewardCoins: 66, entryFee: 0, unlockCoins: 0, tip: "巨型剪刀咔嚓响、彩色铅笔滚滚来，考验真技术！", worldWidth: 2300, mode: "stationery-long" },
+      { id: "park-king", group: "蛋仔乐园·殿堂挑战", name: "12. 蛋仔岛传奇冠军塔", difficulty: "殿堂级", rewardCoins: 96, entryFee: 0, unlockCoins: 0, tip: "集齐尖刺、粉碎砖与守关首领的终极乐园试炼，通关奖96蛋币！", worldWidth: 2200, mode: "gold-treasure" }
+    ]
+  },
+
+  party: {
+    title: "🏆 原版巅峰派对 · 惊魂派对",
+    desc: "惊魂派对只要1蛋币入场！巅峰派对按你拥有的蛋币数量逐步解锁，难度越高蛋币越多！",
+    levels: [
+      {
+        id: "spook-party",
+        group: "惊魂派对（1蛋币入场）",
+        name: "👻 惊魂派对：午夜马戏古堡",
+        difficulty: "中等",
+        rewardCoins: 38,
+        entryFee: 1,
+        unlockCoins: 0,
+        tip: "门票只要 1 蛋币！躲开古堡里巡逻的调皮幽灵，收集藏起来的蛋币，冲向终点黄银色【胜利】纸条！",
+        worldWidth: 1550,
+        mode: "spook-castle"
+      },
+      {
+        id: "spook-hospital",
+        group: "惊魂派对（1蛋币入场）",
+        name: "🎃 惊魂派对：迷雾南瓜庄园",
+        difficulty: "困难",
+        rewardCoins: 52,
+        entryFee: 1,
+        unlockCoins: 0,
+        tip: "只要 1 蛋币入场！捡起玩创者魔法灯净化庄园纸人，赢 52 蛋币！",
+        worldWidth: 1650,
+        mode: "spooky-canyon"
+      },
+      {
+        id: "peak-market",
+        group: "巅峰派对（需存够 30 蛋币解锁）",
+        name: "🛒 巅峰第一轮：疯狂超市寻宝",
+        difficulty: "困难",
+        rewardCoins: 55,
+        entryFee: 0,
+        unlockCoins: 30,
+        tip: "超市货架间有Q弹果冻怪物巡逻！找出躲在货架后的 3 只小蛋仔并收集藏起来的蛋币！",
+        worldWidth: 1700,
+        mode: "supermarket"
+      },
+      {
+        id: "peak-stationery",
+        group: "巅峰派对（需存够 80 蛋币解锁）",
+        name: "✂️ 巅峰第二轮：文具恰恰恰（长赛道）",
+        difficulty: "高难长赛道",
+        rewardCoins: 75,
+        entryFee: 0,
+        unlockCoins: 80,
+        tip: "超长文具大闯关！跳过剪刀、绕过铅笔，小心踩上去就会碎的【粉色方块陷阱】！",
+        worldWidth: 2400,
+        mode: "stationery-long"
+      },
+      {
+        id: "peak-goldteam",
+        group: "巅峰派对（需存够 160 蛋币解锁）",
+        name: "👑 巅峰决战轮：金辉寻宝队",
+        difficulty: "巅峰极难",
+        rewardCoins: 110,
+        entryFee: 0,
+        unlockCoins: 160,
+        tip: "各路高手云集的金辉遗迹！尖刺机关+碎裂粉砖+黄金宝藏，冲过【胜利】纸条豪取 110 蛋币！",
+        worldWidth: 2200,
+        mode: "gold-treasure"
+      }
+    ]
+  },
+
+  special: {
+    truck: {
+      id: "truck-battle",
+      group: "传送门比赛",
+      name: "🚚 卡车大决战",
+      difficulty: "刺激竞速碰撞",
+      rewardCoins: 68,
+      entryFee: 0,
+      unlockCoins: 0,
+      tip: "驾驶大卡车和对手卡车同场飞驰！撞飞路障与对手卡车、吃加速带，第一个冲到黄银色【胜利】小纸条赢 68 蛋币！",
+      worldWidth: 2300,
+      mode: "truck-race"
+    },
+    crystalSecret: {
+      id: "crystal-secret",
+      group: "✨ 脚下突然出现的秘境",
+      name: "💎 水晶大探秘 · 决战水晶之王与变异蛋",
+      difficulty: "神秘奇遇",
+      rewardCoins: 95,
+      entryFee: 0,
+      unlockCoins: 0,
+      tip: "哇！走路时脚下突然出现秘境掉进来啦！躲开或用魔法净化紫色的【变异蛋】，收集紫水晶并击败【水晶之王】，拿大奖（高概率直接掉贝壳）！",
+      worldWidth: 1850,
+      mode: "crystal-realm"
+    }
+  }
+};
+
+function findLevelById(id) {
+  for (const key of ["host1", "host2", "host3", "host4", "host5", "park", "party"]) {
+    const found = LEVEL_GROUPS[key].levels.find((l) => l.id === id);
+    if (found) return found;
+  }
+  if (id === "truck-battle") return LEVEL_GROUPS.special.truck;
+  if (id === "crystal-secret") return LEVEL_GROUPS.special.crystalSecret;
+  return null;
+}
+
+// 构造每个关卡的具体平台、陷阱、怪物、金币与终点“胜利”黄银小纸条
+function buildStageEntities(level) {
+  const W = level.worldWidth || 1500;
+  const groundY = 430;
+  const st = {
+    W,
+    groundY,
+    platforms: [],   // {x, y, w, h, type: 'solid'|'shaky'|'pinkBreak'|'pad'|'trampoline'|'boost'}
+    hazards: [],     // {x, y, w, h, kind: 'river'|'scissors'|'pencil'|'spike'|'paperGhost'|'jelly'|'mutantEgg'|'bossCrystal', vx, baseX, range, hp}
+    walls: [],       // {x, y, w, h, kind: 'stoneSingle'|'woodPlank'|'lowCeiling'}
+    portals: [],     // {x, y, toX, toY, label}
+    pickups: [],     // {x, y, kind: 'coin'|'learnWallPass'|'creatorMagic'|'hiddenEgg'|'shrinkCandy'|'giantCandy'|'crystal', taken:false}
+    goal: { x: W - 110, y: groundY - 95, w: 54, h: 95 } // 黄银色写着“胜利”的小纸条立牌
+  };
+
+  // 默认起点安全地面 + 终点安全地面
+  st.platforms.push({ x: 0, y: groundY, w: 280, h: 90, type: "solid" });
+  st.platforms.push({ x: W - 220, y: groundY, w: 220, h: 90, type: "solid" });
+
+  const m = level.mode;
+
+  if (m === "bridge-trick") {
+    // 骗人牌子 + 摇晃木桥 + 大河 + 桥边传送门直达对岸
+    st.signPost = { x: 215, y: groundY - 56, text: "木桥不晃，可以走过去" };
+    st.hazards.push({ x: 280, y: groundY + 18, w: 680, h: 80, kind: "river" });
+    // 摇晃木桥分段
+    for (let bx = 285; bx < 920; bx += 95) {
+      st.platforms.push({ x: bx, y: groundY - 4, w: 88, h: 20, type: "shaky", shakeOffset: 0 });
+    }
+    // 旁边的传送门：进去直接到对岸！
+    st.portals.push({ x: 330, y: groundY - 125, toX: 995, toY: groundY - 60, label: "传送门→对岸" });
+    st.platforms.push({ x: 295, y: groundY - 75, w: 90, h: 16, type: "pad" });
+    st.platforms.push({ x: 960, y: groundY, w: 240, h: 90, type: "solid" });
+    st.pickups.push({ x: 500, y: groundY - 55, kind: "coin" }, { x: 680, y: groundY - 55, kind: "coin" }, { x: 840, y: groundY - 55, kind: "coin" });
+  } else if (m === "iron-wall") {
+    st.platforms.push({ x: 280, y: groundY, w: W - 500, h: 90, type: "solid" });
+    // 每次只能进铁头沙沙沙一人的厚石墙
+    st.walls.push({ x: 560, y: 210, w: 65, h: 220, kind: "stoneSingle", ironEntered: false });
+    // 门外发光的【穿墙术】气泡
+    st.pickups.push({ x: 430, y: groundY - 95, kind: "learnWallPass" });
+    // 第二道小石门练手 + 奖励蛋币
+    st.walls.push({ x: 850, y: 240, w: 50, h: 190, kind: "stoneSingle", ironEntered: true });
+    st.pickups.push({ x: 700, y: groundY - 45, kind: "coin" }, { x: 960, y: groundY - 45, kind: "coin" });
+  } else if (m === "spooky-canyon") {
+    st.platforms.push({ x: 280, y: groundY, w: W - 500, h: 90, type: "solid" });
+    st.platforms.push({ x: 420, y: 320, w: 140, h: 18, type: "pad" });
+    // 玩创者给的魔法球
+    st.pickups.push({ x: 475, y: 275, kind: "creatorMagic" });
+    // 突然出现的恐怖纸人 Boss
+    st.hazards.push({ x: 780, y: groundY - 95, w: 66, h: 95, kind: "paperGhost", baseX: 780, range: 140, vx: 2.1, hp: 3, maxHp: 3 });
+    st.pickups.push({ x: 640, y: groundY - 45, kind: "coin" }, { x: 960, y: groundY - 45, kind: "coin" }, { x: 1050, y: groundY - 45, kind: "coin" });
+  } else if (m === "trampoline-parkour") {
+    // 踩垫子跳 + 低矮处滑过去 + 底下全是蹦蹦床兜底！
+    st.platforms.push({ x: 280, y: 475, w: 900, h: 36, type: "trampoline" });
+    st.platforms.push({ x: 330, y: 370, w: 110, h: 18, type: "pad" });
+    st.platforms.push({ x: 500, y: 330, w: 150, h: 18, type: "pad" });
+    // 需要按“下/滑”滑过去的横梁
+    st.walls.push({ x: 535, y: 250, w: 80, h: 52, kind: "lowCeiling" });
+    st.platforms.push({ x: 720, y: 350, w: 120, h: 18, type: "pad" });
+    st.platforms.push({ x: 900, y: 310, w: 130, h: 18, type: "pad" });
+    st.platforms.push({ x: 1070, y: 360, w: 110, h: 18, type: "pad" });
+    st.pickups.push({ x: 380, y: 330, kind: "coin" }, { x: 775, y: 310, kind: "coin" }, { x: 960, y: 270, kind: "coin" });
+  } else if (m === "manta-river") {
+    // 宽阔大河，召唤魔鬼鱼飞毯飞过去
+    st.hazards.push({ x: 280, y: groundY + 15, w: 950, h: 80, kind: "river" });
+    st.platforms.push({ x: 580, y: 360, w: 90, h: 18, type: "pad" });
+    st.platforms.push({ x: 900, y: 340, w: 90, h: 18, type: "pad" });
+    for (let cx = 380; cx <= 1120; cx += 145) {
+      st.pickups.push({ x: cx, y: 280, kind: "coin" });
+    }
+  } else if (m === "size-maze") {
+    st.platforms.push({ x: 280, y: groundY, w: 460, h: 90, type: "solid" });
+    // 变小糖果 + 超矮通道
+    st.pickups.push({ x: 360, y: groundY - 45, kind: "shrinkCandy" });
+    st.walls.push({ x: 460, y: 220, w: 170, h: 182, kind: "lowCeiling" });
+    // 变大糖果 + 宽沟与碎木板
+    st.pickups.push({ x: 690, y: groundY - 45, kind: "giantCandy" });
+    st.platforms.push({ x: 740, y: 478, w: 280, h: 35, type: "trampoline" });
+    st.platforms.push({ x: 1020, y: groundY, w: 320, h: 90, type: "solid" });
+    st.walls.push({ x: 1130, y: 260, w: 42, h: 170, kind: "woodPlank" });
+    st.pickups.push({ x: 540, y: groundY - 22, kind: "coin" }, { x: 880, y: 320, kind: "coin" }, { x: 1220, y: groundY - 45, kind: "coin" });
+  } else if (m === "plank-smash") {
+    st.platforms.push({ x: 280, y: groundY, w: W - 500, h: 90, type: "solid" });
+    for (const px of [430, 650, 870, 1090, 1260]) {
+      st.walls.push({ x: px, y: 245, w: 40, h: 185, kind: "woodPlank" });
+      st.pickups.push({ x: px + 70, y: groundY - 45, kind: "coin" });
+    }
+  } else if (m === "spook-castle") {
+    st.platforms.push({ x: 280, y: groundY, w: W - 500, h: 90, type: "solid" });
+    st.platforms.push({ x: 460, y: 330, w: 140, h: 18, type: "pinkBreak", timer: 0, broken: false });
+    st.platforms.push({ x: 780, y: 310, w: 140, h: 18, type: "pad" });
+    st.hazards.push({ x: 560, y: groundY - 58, w: 48, h: 58, kind: "paperGhost", baseX: 560, range: 130, vx: 2.0, hp: 1, maxHp: 1 });
+    st.hazards.push({ x: 1020, y: groundY - 58, w: 48, h: 58, kind: "paperGhost", baseX: 1020, range: 150, vx: -2.3, hp: 1, maxHp: 1 });
+    for (const cx of [380, 520, 840, 1140, 1280]) {
+      st.pickups.push({ x: cx, y: cx === 520 || cx === 840 ? 265 : groundY - 45, kind: "coin" });
+    }
+  } else if (m === "cheer-run") {
+    // 乐园：男生女生快加油（加速带+蹦床+旋转杆）
+    st.platforms.push({ x: 280, y: 480, w: W - 500, h: 32, type: "trampoline" });
+    st.platforms.push({ x: 310, y: 380, w: 180, h: 20, type: "boost" });
+    st.platforms.push({ x: 560, y: 350, w: 160, h: 20, type: "pinkBreak", timer: 0, broken: false });
+    st.platforms.push({ x: 790, y: 340, w: 200, h: 20, type: "boost" });
+    st.hazards.push({ x: 880, y: 300, w: 36, h: 40, kind: "pencil", baseX: 880, range: 70, vx: 2.2, hp: 1 });
+    st.platforms.push({ x: 1060, y: 360, w: 190, h: 20, type: "pad" });
+    st.pickups.push({ x: 400, y: 335, kind: "coin" }, { x: 640, y: 305, kind: "coin" }, { x: 920, y: 270, kind: "coin" }, { x: 1150, y: 315, kind: "coin" });
+  } else if (m === "supermarket") {
+    // 寻找超市：果冻怪物 + 找出3只躲藏蛋仔 + 藏起来的蛋币
+    st.platforms.push({ x: 280, y: groundY, w: W - 500, h: 90, type: "solid" });
+    // 超市货架层
+    st.platforms.push({ x: 380, y: 315, w: 190, h: 18, type: "pad" });
+    st.platforms.push({ x: 740, y: 290, w: 210, h: 18, type: "pad" });
+    st.platforms.push({ x: 1140, y: 315, w: 190, h: 18, type: "pad" });
+    // 果冻怪物
+    st.hazards.push({ x: 520, y: groundY - 52, w: 52, h: 52, kind: "jelly", baseX: 520, range: 130, vx: 1.8, hp: 1 });
+    st.hazards.push({ x: 940, y: groundY - 52, w: 52, h: 52, kind: "jelly", baseX: 940, range: 150, vx: -2.1, hp: 1 });
+    st.hazards.push({ x: 1320, y: groundY - 52, w: 52, h: 52, kind: "jelly", baseX: 1320, range: 110, vx: 2.0, hp: 1 });
+    // 躲藏在超市里的 3 只蛋仔 + 藏起来的蛋币
+    st.pickups.push({ x: 460, y: 270, kind: "hiddenEgg" }, { x: 845, y: 245, kind: "hiddenEgg" }, { x: 1230, y: 270, kind: "hiddenEgg" });
+    for (const cx of [340, 650, 810, 1050, 1280, 1430]) {
+      st.pickups.push({ x: cx, y: groundY - 45, kind: "coin" });
+    }
+  } else if (m === "stationery-long") {
+    // 文具恰恰恰：超长赛道 + 剪刀跳过 + 铅笔绕/跳 + 踩上去会碎的粉色方块陷阱！
+    st.platforms.push({ x: 280, y: groundY, w: 460, h: 90, type: "solid" });
+    st.hazards.push({ x: 440, y: groundY - 54, w: 44, h: 54, kind: "scissors", baseX: 440, range: 90, vx: 2.2, hp: 1 });
+    st.hazards.push({ x: 640, y: groundY - 46, w: 56, h: 46, kind: "pencil", baseX: 640, range: 80, vx: -2.5, hp: 1 });
+
+    // 粉色碎裂方块长桥段（底下设安全蹦床防止卡死，但会弹回考验操作）
+    st.platforms.push({ x: 740, y: 486, w: 720, h: 30, type: "trampoline" });
+    for (let px = 760; px <= 1360; px += 120) {
+      st.platforms.push({ x: px, y: 365, w: 96, h: 20, type: "pinkBreak", timer: 0, broken: false });
+      st.pickups.push({ x: px + 45, y: 320, kind: "coin" });
+    }
+
+    // 后半程文具冲刺段
+    st.platforms.push({ x: 1460, y: groundY, w: 720, h: 90, type: "solid" });
+    st.hazards.push({ x: 1620, y: groundY - 54, w: 44, h: 54, kind: "scissors", baseX: 1620, range: 120, vx: 2.8, hp: 1 });
+    st.hazards.push({ x: 1860, y: groundY - 46, w: 56, h: 46, kind: "pencil", baseX: 1860, range: 130, vx: -2.8, hp: 1 });
+    st.hazards.push({ x: 2050, y: groundY - 36, w: 48, h: 36, kind: "spike", baseX: 2050, range: 0, vx: 0, hp: 99 });
+    st.pickups.push({ x: 1750, y: groundY - 50, kind: "coin" }, { x: 1960, y: groundY - 50, kind: "coin" });
+  } else if (m === "gold-treasure") {
+    st.platforms.push({ x: 280, y: groundY, w: 500, h: 90, type: "solid" });
+    st.hazards.push({ x: 480, y: groundY - 36, w: 48, h: 36, kind: "spike", baseX: 480, range: 0, vx: 0, hp: 99 });
+    st.hazards.push({ x: 660, y: groundY - 52, w: 52, h: 52, kind: "jelly", baseX: 660, range: 90, vx: 2.6, hp: 1 });
+    st.platforms.push({ x: 780, y: 486, w: 620, h: 30, type: "trampoline" });
+    for (let px = 800; px <= 1280; px += 120) {
+      st.platforms.push({ x: px, y: 350, w: 92, h: 20, type: "pinkBreak", timer: 0, broken: false });
+      st.pickups.push({ x: px + 40, y: 300, kind: "coin" });
+    }
+    st.platforms.push({ x: 1400, y: groundY, w: 580, h: 90, type: "solid" });
+    st.hazards.push({ x: 1620, y: groundY - 54, w: 46, h: 54, kind: "scissors", baseX: 1620, range: 140, vx: 3.1, hp: 1 });
+    st.hazards.push({ x: 1840, y: groundY - 36, w: 48, h: 36, kind: "spike", baseX: 1840, range: 0, vx: 0, hp: 99 });
+    st.pickups.push({ x: 1520, y: groundY - 55, kind: "coin" }, { x: 1750, y: groundY - 55, kind: "coin" }, { x: 1920, y: groundY - 55, kind: "coin" });
+  } else if (m === "truck-race") {
+    // 卡车大决战：全赛道铺满柏油路+加速带+木板路障+AI竞速对手卡车
+    st.isTruckMode = true;
+    st.platforms = [{ x: 0, y: groundY, w: W, h: 90, type: "solid" }];
+    for (const bx of [420, 920, 1450, 1880]) {
+      st.platforms.push({ x: bx, y: groundY - 8, w: 140, h: 12, type: "boost" });
+    }
+    for (const wx of [660, 1200, 1680]) {
+      st.walls.push({ x: wx, y: groundY - 90, w: 36, h: 90, kind: "woodPlank" });
+    }
+    st.rivalTrucks = [
+      { name: "蓝鲨卡车", x: 120, y: groundY - 52, vx: 3.3, icon: "🚙" },
+      { name: "黄蜂卡车", x: 90, y: groundY - 52, vx: 3.6, icon: "🚕" }
+    ];
+    for (let cx = 350; cx < W - 240; cx += 220) {
+      st.pickups.push({ x: cx, y: groundY - 55, kind: "coin" });
+    }
+  } else if (m === "crystal-realm") {
+    // 水晶大探秘：变异蛋 + 紫水晶收集 + 水晶之王 Boss
+    st.platforms.push({ x: 280, y: groundY, w: W - 500, h: 90, type: "solid" });
+    st.platforms.push({ x: 480, y: 320, w: 160, h: 18, type: "pad" });
+    st.platforms.push({ x: 880, y: 300, w: 180, h: 18, type: "pad" });
+    st.platforms.push({ x: 1260, y: 320, w: 160, h: 18, type: "pad" });
+    st.pickups.push({ x: 350, y: groundY - 85, kind: "creatorMagic" });
+    st.hazards.push({ x: 640, y: groundY - 54, w: 50, h: 54, kind: "mutantEgg", baseX: 640, range: 130, vx: 2.3, hp: 1 });
+    st.hazards.push({ x: 1060, y: groundY - 54, w: 50, h: 54, kind: "mutantEgg", baseX: 1060, range: 140, vx: -2.4, hp: 1 });
+    st.hazards.push({ x: 1480, y: groundY - 105, w: 78, h: 105, kind: "bossCrystal", baseX: 1480, range: 110, vx: 2.0, hp: 3, maxHp: 3 });
+    for (const cx of [550, 960, 1330]) {
+      st.pickups.push({ x: cx, y: 255, kind: "crystal" });
+    }
+  }
+
+  return st;
+}
+
+</script>
+  <script>
+// 《蛋仔派对 · 可口可乐蛋奇幻岛》主程序（含蛋仔岛探索、摩天轮、随机秘境、全套商店、闯关引擎、找私房钱、找考拉、我的农场与猫咪艾米）
+
+const SAVE_KEY = "egg_party_chief_designer_v1";
+
+const DEFAULT_STATE = {
+  coins: 1000,         // 初始送1000蛋币，开局畅快买皮肤和本领！
+  shells: 0,           // 1贝壳 = 1000蛋币
+  ownedSkins: ["pink-egg", "cola-default"],
+  equippedSkin: "pink-egg",
+  ownedSkills: [],     // 购买套餐后永久无限用；穿少女仙女蝴蝶装也全部免费无限用！
+  manuals: { basic: false, medium: false, ultimate: false },
+  anniversary: false,  // 周年庆开关：流星雨 + 盲盒200币半价 + 许愿礼
+  wishedThisAnniv: false,
+  clearedLevels: {},
+  dadStashFound: [],   // 已找到的私房钱 id
+  koalaCleared: {},    // 已通关的考拉场景
+  farm: {
+    selectedSeed: "garlic",
+    tool: "plant",
+    amyMood: 100,
+    plots: Array.from({ length: 9 }, () => ({ cropId: null, stage: 0, watered: false })) // 扩建为9宫格肥沃农田！
+  }
+};
+
+// ====== iOS 12+ 深度兼容补丁（Canvas roundRect Polyfill + 深拷贝兼容 + Touch/Pointer 统一触摸支持） ======
+if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
+    let tl = 0, tr = 0, br = 0, bl = 0;
+    if (typeof radii === "number") {
+      tl = tr = br = bl = radii;
+    } else if (Array.isArray(radii)) {
+      tl = radii[0] || 0;
+      tr = radii[1] !== undefined ? radii[1] : tl;
+      br = radii[2] !== undefined ? radii[2] : tl;
+      bl = radii[3] !== undefined ? radii[3] : tr;
+    }
+    const maxR = Math.min(Math.abs(w) / 2, Math.abs(h) / 2);
+    tl = Math.min(maxR, Math.max(0, tl));
+    tr = Math.min(maxR, Math.max(0, tr));
+    br = Math.min(maxR, Math.max(0, br));
+    bl = Math.min(maxR, Math.max(0, bl));
+    this.moveTo(x + tl, y);
+    this.lineTo(x + w - tr, y);
+    this.quadraticCurveTo(x + w, y, x + w, y + tr);
+    this.lineTo(x + w, y + h - br);
+    this.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+    this.lineTo(x + bl, y + h);
+    this.quadraticCurveTo(x, y + h, x, y + h - bl);
+    this.lineTo(x, y + tl);
+    this.quadraticCurveTo(x, y, x + tl, y);
+    this.closePath();
+    return this;
+  };
+}
+
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+// 兼容 iOS 12（无 PointerEvents）与 iOS 13~18（iPad / iPhone 12~17）的统一画布点按坐标绑定
+function bindCanvasTap(canvasEl, handler) {
+  let lastTouchTime = 0;
+  canvasEl.addEventListener(
+    "touchstart",
+    function (e) {
+      if (!e.touches || !e.touches.length) return;
+      lastTouchTime = Date.now();
+      const t = e.touches[0];
+      const rect = canvasEl.getBoundingClientRect();
+      const sx = ((t.clientX - rect.left) / rect.width) * canvasEl.width;
+      const sy = ((t.clientY - rect.top) / rect.height) * canvasEl.height;
+      handler(sx, sy, e);
+    },
+    { passive: true }
+  );
+  canvasEl.addEventListener("mousedown", function (e) {
+    if (Date.now() - lastTouchTime < 500) return;
+    const rect = canvasEl.getBoundingClientRect();
+    const sx = ((e.clientX - rect.left) / rect.width) * canvasEl.width;
+    const sy = ((e.clientY - rect.top) / rect.height) * canvasEl.height;
+    handler(sx, sy, e);
+  });
+}
+
+// 兼容 iOS 12+ 的长按方向键绑定（同时支持 touchstart/touchend 与鼠标）
+function bindPressHold(el, onDown, onUp) {
+  if (!el) return;
+  const start = function (e) {
+    if (e && e.cancelable) e.preventDefault();
+    // 首次触摸自动解锁 iOS WebAudio 静音锁
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    onDown();
+  };
+  const end = function () {
+    onUp();
+  };
+  el.addEventListener("touchstart", start, { passive: false });
+  el.addEventListener("touchend", end);
+  el.addEventListener("touchcancel", end);
+  el.addEventListener("mousedown", start);
+  el.addEventListener("mouseup", end);
+  el.addEventListener("mouseleave", end);
+}
+
+let state = loadState();
+let currentView = "view-island";
+
+// 纯内存运行，不写任何本地存储（兼容 iOS 12，不用 structuredClone）
+function loadState() {
+  return deepClone(DEFAULT_STATE);
+}
+
+function saveState() {
+  // 按要求不做数据持久化存储
+}
+
+// 轻巧合成音效（无需外部音频文件，点按即响）
+let audioCtx = null;
+function playSfx(type = "pop") {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    if (type === "coin") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.exponentialRampToValueAtTime(1180, now + 0.14);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.16);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } else if (type === "jump") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(560, now + 0.15);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.16);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } else if (type === "win") {
+      [523, 659, 784, 1046].forEach((freq, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "triangle";
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.frequency.setValueAtTime(freq, now + idx * 0.09);
+        g.gain.setValueAtTime(0.15, now + idx * 0.09);
+        g.gain.linearRampToValueAtTime(0.001, now + idx * 0.09 + 0.22);
+        o.start(now + idx * 0.09);
+        o.stop(now + idx * 0.09 + 0.23);
+      });
+    } else if (type === "boom") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(65, now + 0.22);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.23);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    } else {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(480, now);
+      osc.frequency.exponentialRampToValueAtTime(620, now + 0.08);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.09);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    }
+  } catch {}
+}
+
+function showToast(msg) {
+  const box = document.getElementById("toast-box");
+  const el = document.createElement("div");
+  el.className = "toast-item";
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+function getCurrentSkin() {
+  return GAME_DATA.skins.find((s) => s.id === state.equippedSkin) || GAME_DATA.skins[0];
+}
+
+function hasSkill(skillKey) {
+  const skin = getCurrentSkin();
+  if (skin.canFlyFree) return true; // 少女仙女蝴蝶装所有魔法本领全部免费无限用！
+  return state.ownedSkills.includes(skillKey);
+}
+
+function updateHUD() {
+  const skin = getCurrentSkin();
+  document.getElementById("hud-skin-icon").textContent = skin.icon;
+  document.getElementById("hud-player-name").textContent = skin.name;
+  document.getElementById("val-coins").textContent = state.coins;
+  document.getElementById("val-shells").textContent = state.shells;
+  const annivBtn = document.getElementById("btn-anniversary");
+  annivBtn.classList.toggle("active-anniv", state.anniversary);
+  annivBtn.textContent = state.anniversary ? "🌠 周年庆进行中(点我许愿)" : "🌠 开启周年庆流星雨";
+  saveState();
+}
+
+function switchView(viewId) {
+  currentView = viewId;
+  document.querySelectorAll(".game-view").forEach((v) => v.classList.remove("active"));
+  document.getElementById(viewId).classList.add("active");
+  if (viewId === "view-farm") renderFarm();
+  if (viewId === "view-wardrobe") renderWardrobe();
+  if (viewId === "view-koala") initKoalaView();
+  if (viewId === "view-room-hunt") renderRoomHunt();
+  updateHUD();
+}
+
+// ======================= 弹窗系统（商店、衣柜、手册、关卡菜单、流星雨许愿） =======================
+function openModal(title, renderFn) {
+  document.getElementById("modal-title").textContent = title;
+  const body = document.getElementById("modal-body");
+  body.innerHTML = "";
+  renderFn(body);
+  document.getElementById("modal-overlay").classList.remove("hidden");
+}
+
+function closeModal() {
+  document.getElementById("modal-overlay").classList.add("hidden");
+}
+
+// 1. 皮肤店（含1币白衬衫、少女仙女蝴蝶装直购、原创六兄弟1066整套与双子公主300整套特惠）
+function openSkinShop() {
+  openModal("👗 蛋仔皮肤店（买整套更便宜 · 仙女蝴蝶装直购）", (body) => {
+    const tip = document.createElement("div");
+    tip.className = "reminder-pill";
+    tip.textContent = "✨ 提示：换上高级皮肤后，农场的猫咪助手【艾米】外衣也会跟着你同步升级变高级哦！";
+    body.appendChild(tip);
+
+    // 整套特惠专区
+    const bundleTitle = document.createElement("h3");
+    bundleTitle.textContent = "🎀 超值原创联名风套装（整套打包特惠）";
+    body.appendChild(bundleTitle);
+
+    const bundleGrid = document.createElement("div");
+    bundleGrid.className = "shop-grid";
+    GAME_DATA.bundles.forEach((b) => {
+      const allOwned = b.skinIds.every((id) => state.ownedSkins.includes(id));
+      const card = document.createElement("div");
+      card.className = "item-card legendary";
+      card.innerHTML = `
+        <div class="item-name">${b.name}</div>
+        <div class="item-desc">${b.desc}</div>
+      `;
+      const btn = document.createElement("button");
+      btn.className = "item-btn " + (allOwned ? "owned" : "");
+      btn.textContent = allOwned ? "✅ 已集齐整套" : `🎁 整套特惠 ${b.bundlePrice} 蛋币`;
+      btn.onclick = () => {
+        if (allOwned) return showToast("你已经拥有整套啦！");
+        if (state.coins < b.bundlePrice) return showToast(`蛋币不足！需要 ${b.bundlePrice} 蛋币（去玩找考拉换贝壳或闯关吧！）`);
+        state.coins -= b.bundlePrice;
+        b.skinIds.forEach((id) => {
+          if (!state.ownedSkins.includes(id)) state.ownedSkins.push(id);
+        });
+        state.equippedSkin = b.skinIds[0];
+        playSfx("win");
+        showToast(`🎉 太划算啦！成功集齐【${b.name}】，艾米也换新衣啦！`);
+        updateHUD();
+        openSkinShop();
+      };
+      card.appendChild(btn);
+      bundleGrid.appendChild(card);
+    });
+    body.appendChild(bundleGrid);
+
+    // 单件直购与我的衣柜
+    const singleTitle = document.createElement("h3");
+    singleTitle.textContent = "👗 精品皮肤柜台 & 我的换装衣柜";
+    body.appendChild(singleTitle);
+
+    const grid = document.createElement("div");
+    grid.className = "shop-grid";
+    GAME_DATA.skins.filter((s) => s.shop !== "blind" || state.ownedSkins.includes(s.id)).forEach((skin) => {
+      const owned = state.ownedSkins.includes(skin.id);
+      const equipped = state.equippedSkin === skin.id;
+      const card = document.createElement("div");
+      card.className = "item-card " + (skin.tier >= 5 ? "legendary" : "");
+      card.innerHTML = `
+        <div class="item-icon">${skin.icon}</div>
+        <div class="item-name">${skin.name}</div>
+        <div class="item-desc">${skin.desc}<br/><small style="color:#d6336c">🐾 艾米同步装扮：${skin.amyOutfit}</small></div>
+      `;
+      const btn = document.createElement("button");
+      if (equipped) {
+        btn.className = "item-btn equipped";
+        btn.textContent = "✨ 正在穿戴中";
+      } else if (owned) {
+        btn.className = "item-btn owned";
+        btn.textContent = "👗 立即换上";
+        btn.onclick = () => {
+          state.equippedSkin = skin.id;
+          playSfx("pop");
+          showToast(`已换上【${skin.name}】！猫咪艾米同步换上了【${skin.amyOutfit}】！`);
+          updateHUD();
+          openSkinShop();
+        };
+      } else {
+        btn.className = "item-btn";
+        btn.textContent = `🪙 ${skin.price} 蛋币购买`;
+        btn.onclick = () => {
+          if (state.coins < skin.price) return showToast(`蛋币不够哦，还差 ${skin.price - state.coins} 蛋币！`);
+          state.coins -= skin.price;
+          state.ownedSkins.push(skin.id);
+          state.equippedSkin = skin.id;
+          playSfx("win");
+          showToast(`🎉 购买成功！穿上了【${skin.name}】！`);
+          updateHUD();
+          openSkinShop();
+        };
+      }
+      card.appendChild(btn);
+      grid.appendChild(card);
+    });
+    body.appendChild(grid);
+  });
+}
+
+// 2. 盲盒店（平时400蛋币，周年庆半价200蛋币，少女仙女蝴蝶装绝不进盲盒）
+function openBlindBoxShop() {
+  openModal("🎁 惊喜盲盒店（周年庆半价特惠！）", (body) => {
+    const price = state.anniversary ? 200 : 400;
+    const pool = GAME_DATA.skins.filter((s) => s.shop === "blind" || (s.shop === "direct" && !s.canFlyFree && s.price > 1));
+    const banner = document.createElement("div");
+    banner.className = "item-card legendary";
+    banner.style.textAlign = "center";
+    banner.innerHTML = `
+      <div style="font-size:56px">🎰🎁✨</div>
+      <h3>${state.anniversary ? "🎉 蛋仔岛周年庆特惠：200 蛋币 / 次！" : "平时价格：400 蛋币 / 次（开启右上角周年庆可享 200 蛋币半价！）"}</h3>
+      <p style="font-size:13px;color:#5c6278;margin:6px 0">盲盒池内含：冰镇西瓜蛋、嗷呜小恐龙、银河宇航员、彩虹独角兽等稀有皮肤！（少女仙女蝴蝶装不进盲盒，只在皮肤店直购）</p>
+    `;
+    const drawBtn = document.createElement("button");
+    drawBtn.className = "pill-btn anniv-btn";
+    drawBtn.style.fontSize = "16px";
+    drawBtn.style.margin = "8px auto";
+    drawBtn.textContent = `🎲 花 ${price} 蛋币抽一次盲盒！`;
+    drawBtn.onclick = () => {
+      if (state.coins < price) return showToast(`需要 ${price} 蛋币才能抽盲盒哦！（提示：右上角开启周年庆只要200币，或去玩找考拉换1000币！）`);
+      state.coins -= price;
+      const unowned = pool.filter((s) => !state.ownedSkins.includes(s.id));
+      const pick = (unowned.length > 0 ? unowned : pool)[Math.floor(Math.random() * (unowned.length > 0 ? unowned.length : pool.length))];
+      const isNew = !state.ownedSkins.includes(pick.id);
+      if (isNew) {
+        state.ownedSkins.push(pick.id);
+        state.equippedSkin = pick.id;
+      } else {
+        state.coins += 100; // 重复返还惊喜蛋币
+      }
+      playSfx("win");
+      updateHUD();
+      openBlindBoxShop();
+      showToast(isNew ? `🎊 哇！盲盒开出了新皮肤【${pick.icon} ${pick.name}】！` : `抽到了【${pick.name}】，已拥有自动返还 100 蛋币！`);
+    };
+    banner.appendChild(drawBtn);
+    body.appendChild(banner);
+  });
+}
+
+// 3. 本领商店（套餐一50币、套餐二60币、套餐三45币，能力越强艾米种田也越强！）
+function openSkillShop() {
+  openModal("⚡ 本领商店（本领超便宜 · 主人变强艾米也变强！）", (body) => {
+    const info = document.createElement("div");
+    info.className = "reminder-pill";
+    info.textContent = "🌟 你学会的本领套餐越多，农场猫咪助手【艾米】的能力也会跟着升级，帮你一次自动照料更多农田！";
+    body.appendChild(info);
+
+    const grid = document.createElement("div");
+    grid.className = "shop-grid";
+    GAME_DATA.skillPackages.forEach((pkg) => {
+      const owned = pkg.skills.every((k) => state.ownedSkills.includes(k));
+      const card = document.createElement("div");
+      card.className = "item-card";
+      const icons = pkg.skills.map((k) => GAME_DATA.skillMeta[k].icon + GAME_DATA.skillMeta[k].name).join(" · ");
+      card.innerHTML = `
+        <div class="item-name">${pkg.name}</div>
+        <div class="item-desc">${pkg.desc}<br/><strong>内含：</strong>${icons}</div>
+      `;
+      const btn = document.createElement("button");
+      btn.className = "item-btn " + (owned ? "equipped" : "");
+      btn.textContent = owned ? "✅ 已永久学会" : `🪙 ${pkg.price} 蛋币购买`;
+      btn.onclick = () => {
+        if (owned) return showToast("这套本领已经学会啦！");
+        if (state.coins < pkg.price) return showToast(`蛋币不足，需要 ${pkg.price} 蛋币！`);
+        state.coins -= pkg.price;
+        pkg.skills.forEach((k) => {
+          if (!state.ownedSkills.includes(k)) state.ownedSkills.push(k);
+        });
+        playSfx("win");
+        updateHUD();
+        showToast(`⚡ 成功学会【${pkg.name}】！猫咪艾米的种田本领也跟着变强啦！`);
+        openSkillShop();
+      };
+      card.appendChild(btn);
+      grid.appendChild(card);
+    });
+    body.appendChild(grid);
+  });
+}
+
+// 4. 天猫百货商店（摩天轮旁的精致商店：卖200蛋币普通手册、天猫精选皮肤、艾米小鱼干零食）
+function openTmallShop() {
+  openModal("🐱 摩天轮旁 · 天猫百货精致商店", (body) => {
+    const grid = document.createElement("div");
+    grid.className = "shop-grid";
+
+    // 普通手册 200 蛋币（中级与终极绝不卖钱！）
+    const mBasic = GAME_DATA.manuals.basic;
+    const mCard = document.createElement("div");
+    mCard.className = "item-card";
+    mCard.innerHTML = `
+      <div class="item-icon">📘</div>
+      <div class="item-name">${mBasic.name}</div>
+      <div class="item-desc">记载蛋仔岛闯关实用小技巧！（中级手册和终极手册为了公平绝不出售，只能靠玩游戏掉落哦！）</div>
+    `;
+    const mBtn = document.createElement("button");
+    mBtn.className = "item-btn " + (state.manuals.basic ? "equipped" : "");
+    mBtn.textContent = state.manuals.basic ? "✅ 已拥有（去手册背包查看）" : "🪙 200 蛋币购买";
+    mBtn.onclick = () => {
+      if (state.manuals.basic) return openManualsModal();
+      if (state.coins < 200) return showToast("需要 200 蛋币才能买普通手册哦！");
+      state.coins -= 200;
+      state.manuals.basic = true;
+      playSfx("win");
+      updateHUD();
+      showToast("📘 成功买到《普通手册》！快点开顶部【手册背包】看秘籍吧！");
+      openTmallShop();
+    };
+    mCard.appendChild(mBtn);
+    grid.appendChild(mCard);
+
+    // 艾米美味小鱼干礼盒
+    const snackCard = document.createElement("div");
+    snackCard.className = "item-card";
+    snackCard.innerHTML = `
+      <div class="item-icon">🐟</div>
+      <div class="item-name">艾米香香小鱼干礼盒</div>
+      <div class="item-desc">买给农场助手猫咪艾米的零食，艾米心情+30，还会回赠一颗神秘种子成熟祝福！</div>
+    `;
+    const sBtn = document.createElement("button");
+    sBtn.className = "item-btn";
+    sBtn.textContent = "🪙 15 蛋币投喂艾米";
+    sBtn.onclick = () => {
+      if (state.coins < 15) return showToast("需要 15 蛋币哦！");
+      state.coins -= 15;
+      state.farm.amyMood = Math.min(200, state.farm.amyMood + 30);
+      state.farm.plots.forEach((p) => {
+        if (p.cropId) { p.watered = true; p.stage = 2; }
+      });
+      playSfx("coin");
+      updateHUD();
+      showToast("😻 艾米开心得喵喵叫！心情大涨，还把地里的庄稼全都催熟啦！");
+    };
+    snackCard.appendChild(sBtn);
+    grid.appendChild(snackCard);
+
+    // 天猫限定皮肤
+    GAME_DATA.skins.filter((s) => s.shop === "tmall").forEach((skin) => {
+      const owned = state.ownedSkins.includes(skin.id);
+      const card = document.createElement("div");
+      card.className = "item-card";
+      card.innerHTML = `
+        <div class="item-icon">${skin.icon}</div>
+        <div class="item-name">${skin.name}</div>
+        <div class="item-desc">${skin.desc}</div>
+      `;
+      const btn = document.createElement("button");
+      btn.className = "item-btn " + (owned ? "owned" : "");
+      btn.textContent = owned ? "👗 已拥有·立即穿上" : `🪙 ${skin.price} 蛋币购买`;
+      btn.onclick = () => {
+        if (owned) {
+          state.equippedSkin = skin.id;
+          updateHUD();
+          return showToast(`已换上【${skin.name}】！`);
+        }
+        if (state.coins < skin.price) return showToast(`需要 ${skin.price} 蛋币！`);
+        state.coins -= skin.price;
+        state.ownedSkins.push(skin.id);
+        state.equippedSkin = skin.id;
+        playSfx("win");
+        updateHUD();
+        openTmallShop();
+      };
+      card.appendChild(btn);
+      grid.appendChild(card);
+    });
+
+    body.appendChild(grid);
+  });
+}
+
+// 5. 手册背包（展示公平原则：中/终极只靠掉落不卖钱）
+function openManualsModal() {
+  openModal("📖 秘密手册背包（守护游戏公平：中/终极手册绝不售卖）", (body) => {
+    ["basic", "medium", "ultimate"].forEach((key) => {
+      const m = GAME_DATA.manuals[key];
+      const unlocked = state.manuals[key];
+      const box = document.createElement("div");
+      box.className = "item-card " + (key === "ultimate" ? "legendary" : "");
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3>${m.name}</h3>
+          <span class="badge-tag">${unlocked ? "✅ 已获得" : "🔒 未获得"}</span>
+        </div>
+        <p style="font-size:12px;color:#5c6278">获取方式：${m.source}</p>
+        ${
+          unlocked
+            ? `<ul style="padding-left:18px;font-size:13px;line-height:1.7;color:#2b2d42;margin-top:6px">${m.secrets.map((s) => `<li>${s}</li>`).join("")}</ul>`
+            : `<p style="font-size:13px;color:#e03131;margin-top:6px">🔒 快去闯关玩游戏吧！通关时就有机会惊喜掉落！</p>`
+        }
+      `;
+      body.appendChild(box);
+    });
+  });
+}
+
+// 6. 周年庆流星雨与许愿弹窗
+function openAnniversaryModal() {
+  state.anniversary = true;
+  updateHUD();
+  openModal("🌠 蛋仔岛周年庆 · 浪漫流星雨许愿夜", (body) => {
+    const div = document.createElement("div");
+    div.style.textAlign = "center";
+    div.innerHTML = `
+      <div style="font-size:52px">🌠✨🥚✨🌠</div>
+      <h3 style="margin:8px 0">周年庆流星雨正在蛋仔岛夜空划落！</h3>
+      <p style="font-size:14px;color:#5c6278">周年庆期间：盲盒店半价只要 <strong>200 蛋币</strong>！而且每个蛋仔都能对着流星许一个愿望并实现！</p>
+    `;
+    body.appendChild(div);
+
+    const wishGrid = document.createElement("div");
+    wishGrid.className = "shop-grid";
+    const wishes = [
+      { title: "🪙 许愿：流星蛋币雨", desc: "立即实现愿望，获得 188 枚闪亮蛋币！", act: () => { state.coins += 188; showToast("🌠 流星实现了你的愿望！获得 188 蛋币！"); } },
+      { title: "📘 许愿：智慧探险家", desc: "立即获得《普通手册》+ 艾米心情满格！", act: () => { state.manuals.basic = true; state.farm.amyMood = 200; showToast("🌠 流星实现了愿望！送你《普通手册》！"); } },
+      { title: "💎 许愿：立刻开启水晶秘境", desc: "流星在脚下打开《水晶大探秘》传送漩涡！", act: () => { closeModal(); startLevel("crystal-secret"); } }
+    ];
+
+    wishes.forEach((w) => {
+      const c = document.createElement("div");
+      c.className = "item-card legendary";
+      c.innerHTML = `<div class="item-name">${w.title}</div><div class="item-desc">${w.desc}</div>`;
+      const b = document.createElement("button");
+      b.className = "item-btn";
+      b.textContent = state.wishedThisAnniv && !w.title.includes("秘境") ? "✨ 今日已许愿" : "🌠 许下这个愿望";
+      b.onclick = () => {
+        if (state.wishedThisAnniv && !w.title.includes("秘境")) {
+          return showToast("这次周年庆已经领过许愿礼啦，去试试进入水晶秘境吧！");
+        }
+        if (!w.title.includes("秘境")) state.wishedThisAnniv = true;
+        playSfx("win");
+        w.act();
+        updateHUD();
+        if (!w.title.includes("秘境")) openAnniversaryModal();
+      };
+      c.appendChild(b);
+      wishGrid.appendChild(c);
+    });
+    body.appendChild(wishGrid);
+
+    const toggleOff = document.createElement("button");
+    toggleOff.className = "pill-btn";
+    toggleOff.style.alignSelf = "center";
+    toggleOff.textContent = "☀️ 切回晴朗白天白云景色";
+    toggleOff.onclick = () => {
+      state.anniversary = false;
+      updateHUD();
+      closeModal();
+      showToast("☀️ 蛋仔岛切回了蓝天白云好天气！");
+    };
+    body.appendChild(toggleOff);
+  });
+}
+
+// 7. 关卡选择菜单（主播的游戏一至五 / 原版蛋仔乐园12图 / 巅峰&惊魂派对）
+function openLevelMenu(type) {
+  if (type === "host") {
+    openModal("🎬 主播的游戏（第1部～第5部全集 · 共20关 · 终点摸黄银色【胜利】纸条）", (body) => {
+      ["host1", "host2", "host3", "host4", "host5"].forEach((gKey) => {
+        const grp = LEVEL_GROUPS[gKey];
+        const h = document.createElement("h3");
+        h.textContent = grp.title;
+        body.appendChild(h);
+        const p = document.createElement("p");
+        p.style.fontSize = "13px";
+        p.style.color = "#5c6278";
+        p.textContent = grp.desc;
+        body.appendChild(p);
+
+        const grid = document.createElement("div");
+        grid.className = "level-grid";
+        grp.levels.forEach((lvl) => {
+          const cleared = state.clearedLevels[lvl.id];
+          const c = document.createElement("div");
+          c.className = "lvl-card";
+          c.innerHTML = `
+            <h4>${lvl.name} ${cleared ? "🏅" : ""}</h4>
+            <span class="badge-tag" style="align-self:flex-start">难度：${lvl.difficulty} · 奖励 ${lvl.rewardCoins} 蛋币</span>
+            <p>${lvl.tip}</p>
+          `;
+          const b = document.createElement("button");
+          b.className = "item-btn";
+          b.textContent = "🚀 出发闯关";
+          b.onclick = () => {
+            closeModal();
+            startLevel(lvl.id);
+          };
+          c.appendChild(b);
+          grid.appendChild(c);
+        });
+        body.appendChild(grid);
+      });
+    });
+  } else if (type === "park") {
+    const grp = LEVEL_GROUPS.park;
+    openModal(grp.title, (body) => {
+      const tip = document.createElement("div");
+      tip.className = "reminder-pill";
+      tip.textContent = "🎠 欢迎来到原版蛋仔乐园游廊！12张工坊精选人气地图免费畅玩，难度越高拿到的蛋币越多！";
+      body.appendChild(tip);
+
+      const grid = document.createElement("div");
+      grid.className = "level-grid";
+      grp.levels.forEach((lvl) => {
+        const c = document.createElement("div");
+        c.className = "lvl-card";
+        c.innerHTML = `
+          <h4>${lvl.name} ${state.clearedLevels[lvl.id] ? "🏅" : ""}</h4>
+          <span class="badge-tag" style="align-self:flex-start;background:#20c997">${lvl.group} · 奖励 ${lvl.rewardCoins} 币</span>
+          <p>${lvl.tip}</p>
+        `;
+        const b = document.createElement("button");
+        b.className = "item-btn";
+        b.textContent = "🎠 进入乐园地图";
+        b.onclick = () => {
+          closeModal();
+          startLevel(lvl.id);
+        };
+        c.appendChild(b);
+        grid.appendChild(c);
+      });
+      body.appendChild(grid);
+    });
+  } else {
+    const grp = LEVEL_GROUPS.party;
+    openModal(grp.title, (body) => {
+      const tip = document.createElement("div");
+      tip.className = "reminder-pill";
+      tip.textContent = `当前拥有 ${state.coins} 蛋币！蛋币攒得越多，巅峰派对里解锁的高奖金关卡就越多；惊魂派对只要 1 蛋币就能进场！`;
+      body.appendChild(tip);
+
+      const grid = document.createElement("div");
+      grid.className = "level-grid";
+      grp.levels.forEach((lvl) => {
+        const locked = state.coins < lvl.unlockCoins && !state.clearedLevels[lvl.id];
+        const c = document.createElement("div");
+        c.className = "lvl-card";
+        c.innerHTML = `
+          <h4>${lvl.name} ${state.clearedLevels[lvl.id] ? "🏅" : ""}</h4>
+          <span class="badge-tag" style="align-self:flex-start">${lvl.group} · 赢 ${lvl.rewardCoins} 币</span>
+          <p>${lvl.tip}</p>
+        `;
+        const b = document.createElement("button");
+        b.className = "item-btn " + (locked ? "locked" : "");
+        b.textContent = locked
+          ? `🔒 需存够 ${lvl.unlockCoins} 蛋币解锁`
+          : lvl.entryFee > 0
+          ? `🎟️ 花 ${lvl.entryFee} 蛋币入场`
+          : "🚀 立即进入派对";
+        b.onclick = () => {
+          if (locked) return showToast(`再攒一点蛋币吧！存够 ${lvl.unlockCoins} 蛋币即可解锁本巅峰关卡！`);
+          if (lvl.entryFee > 0) {
+            if (state.coins < lvl.entryFee) return showToast("连 1 个门票蛋币都不够啦，点上方+500币或去农场收菜吧！");
+            state.coins -= lvl.entryFee;
+            updateHUD();
+          }
+          closeModal();
+          startLevel(lvl.id);
+        };
+        c.appendChild(b);
+        grid.appendChild(c);
+      });
+      body.appendChild(grid);
+    });
+  }
+}
+
+// ======================= 一进游戏：热闹的【蛋仔岛】互动大地图 =======================
+const islandCanvas = document.getElementById("island-canvas");
+const ictx = islandCanvas.getContext("2d");
+
+const islandWorld = {
+  player: { x: 540, y: 360, targetX: null, targetY: null, r: 22, speed: 3.8, stepDist: 0 },
+  keys: {},
+  wheelAngle: 0,
+  secretPortal: null, // 走路时出其不意在脚下刷出的水晶秘境！
+  nextSecretDist: 520 + Math.random() * 400,
+  meteors: Array.from({ length: 14 }, () => ({
+    x: Math.random() * 1100,
+    y: Math.random() * 250,
+    vx: -3 - Math.random() * 2,
+    vy: 2 + Math.random() * 1.5
+  })),
+  clouds: [
+    { x: 120, y: 55, s: 1.0 },
+    { x: 460, y: 42, s: 1.25 },
+    { x: 830, y: 65, s: 0.9 }
+  ],
+  // 岛上丰富的原版蛋仔派对建筑与传送门（摩天轮最前方，含【我的皮肤衣橱馆】、皮肤店、盲盒机、天猫店、本领店、乐园游廊门、主播门、派对门、卡车门、考拉与蛋仔农场）
+  landmarks: [
+    { id: "ferris", x: 550, y: 142, r: 62, icon: "🎡", name: "梦幻摩天轮", color: "#ff85c0", act: () => rideFerrisWheel() },
+    { id: "my-wardrobe", x: 165, y: 278, r: 45, icon: "🪞", name: "我的皮肤(衣橱)", color: "#f783ac", act: () => switchView("view-wardrobe") },
+    { id: "shop-skin", x: 275, y: 198, r: 45, icon: "👗", name: "潮流皮肤店", color: "#ffa8a8", act: () => openSkinShop() },
+    { id: "shop-blind", x: 405, y: 192, r: 44, icon: "🎰", name: "盲盒机大厅", color: "#ffe066", act: () => openBlindBoxShop() },
+    { id: "shop-tmall", x: 695, y: 192, r: 44, icon: "🐱", name: "天猫百货店", color: "#ff6b6b", act: () => openTmallShop() },
+    { id: "shop-skill", x: 825, y: 198, r: 45, icon: "⚡", name: "决战技本领店", color: "#8ce99a", act: () => openSkillShop() },
+    { id: "portal-farm", x: 940, y: 278, r: 45, icon: "🏡", name: "蛋仔农场(艾米)", color: "#a9e34b", isPortal: false, act: () => switchView("view-farm") },
+    { id: "portal-truck", x: 185, y: 425, r: 46, icon: "🚚", name: "传送门:卡车决战", color: "#ffa94d", isPortal: true, act: () => startLevel("truck-battle") },
+    { id: "portal-host", x: 365, y: 492, r: 46, icon: "🎬", name: "主播的游戏(五部)", color: "#74c0fc", isPortal: true, act: () => openLevelMenu("host") },
+    { id: "portal-park", x: 550, y: 506, r: 48, icon: "🎠", name: "蛋仔乐园(12图)", color: "#20c997", isPortal: true, act: () => openLevelMenu("park") },
+    { id: "portal-party", x: 735, y: 492, r: 46, icon: "🏆", name: "巅峰/惊魂派对门", color: "#b197fc", isPortal: true, act: () => openLevelMenu("party") },
+    { id: "portal-koala", x: 915, y: 425, r: 46, icon: "🐨", name: "找考拉(精简深藏)", color: "#38d9a9", isPortal: true, act: () => switchView("view-koala") }
+  ],
+  // 岛上不仅有魔鬼鱼和铁头沙沙沙，还有很多热闹的其他蛋仔！
+  npcs: [
+    { name: "魔鬼鱼蛋仔", icon: "🐟", color: "#4dabf7", x: 485, y: 350, vx: 0.7, vy: 0.4, msg: "我是善良的魔鬼鱼！没桥的时候我变飞毯带你过河！" },
+    { name: "铁头沙沙沙", icon: "🪨", color: "#868e96", x: 605, y: 355, vx: -0.6, vy: 0.5, msg: "我头超铁！打不开的木板包在我身上！" },
+    { name: "草莓丸子蛋", icon: "🍓", color: "#ff8787", x: 330, y: 320, vx: 0.8, vy: -0.5, msg: "摩天轮旁边的皮肤店有1蛋币白衬衫哦！" },
+    { name: "蜜蜂嗡嗡蛋", icon: "🐝", color: "#fcc419", x: 750, y: 340, vx: -0.9, vy: 0.4, msg: "周年庆流星雨的时候抽盲盒只要半价200币！" },
+    { name: "柠檬泡泡蛋", icon: "🍋", color: "#ffd43b", x: 540, y: 430, vx: 0.5, vy: -0.7, msg: "小心脚下！在岛上走着走着会突然掉进水晶秘境哦！" },
+    { name: "芋泥波波蛋", icon: "🔮", color: "#cc5de8", x: 290, y: 400, vx: 0.6, vy: 0.6, msg: "文具恰恰恰的粉色方块一踩就会碎，要快快跳！" }
+  ],
+  cooldownLandmark: 0
+};
+
+function rideFerrisWheel() {
+  playSfx("win");
+  state.coins += 5;
+  updateHUD();
+  showToast("🎡 你和魔鬼鱼、铁头沙沙沙坐上摩天轮俯瞰整座蛋仔岛！捡到 5 枚风景蛋币！");
+}
+
+function updateIsland() {
+  if (currentView !== "view-island") return;
+  islandWorld.wheelAngle += 0.012;
+  if (islandWorld.cooldownLandmark > 0) islandWorld.cooldownLandmark--;
+
+  // 云朵飘动
+  islandWorld.clouds.forEach((c) => {
+    c.x += 0.35;
+    if (c.x > 1160) c.x = -80;
+  });
+
+  // 周年庆流星雨动画
+  if (state.anniversary) {
+    islandWorld.meteors.forEach((m) => {
+      m.x += m.vx;
+      m.y += m.vy;
+      if (m.x < -40 || m.y > 320) {
+        m.x = 200 + Math.random() * 950;
+        m.y = -20;
+      }
+    });
+  }
+
+  // 主角移动
+  const p = islandWorld.player;
+  let dx = 0, dy = 0;
+  if (islandWorld.keys["ArrowLeft"] || islandWorld.keys["KeyA"] || islandWorld.keys["left"]) dx -= 1;
+  if (islandWorld.keys["ArrowRight"] || islandWorld.keys["KeyD"] || islandWorld.keys["right"]) dx += 1;
+  if (islandWorld.keys["ArrowUp"] || islandWorld.keys["KeyW"] || islandWorld.keys["up"]) dy -= 1;
+  if (islandWorld.keys["ArrowDown"] || islandWorld.keys["KeyS"] || islandWorld.keys["down"]) dy += 1;
+
+  if (dx !== 0 || dy !== 0) {
+    p.targetX = null;
+    p.targetY = null;
+    const len = Math.hypot(dx, dy);
+    p.x += (dx / len) * p.speed;
+    p.y += (dy / len) * p.speed;
+    p.stepDist += p.speed;
+  } else if (p.targetX !== null && p.targetY !== null) {
+    const tdx = p.targetX - p.x;
+    const tdy = p.targetY - p.y;
+    const dist = Math.hypot(tdx, tdy);
+    if (dist > 4) {
+      p.x += (tdx / dist) * p.speed;
+      p.y += (tdy / dist) * p.speed;
+      p.stepDist += p.speed;
+    } else {
+      p.targetX = null;
+      p.targetY = null;
+    }
+  }
+
+  p.x = Math.max(70, Math.min(1030, p.x));
+  p.y = Math.max(150, Math.min(565, p.y));
+
+  // 出其不意的【水晶秘境】突然出现在脚下！
+  if (p.stepDist >= islandWorld.nextSecretDist && !document.getElementById("modal-overlay").classList.contains("hidden") === false) {
+    p.stepDist = 0;
+    islandWorld.nextSecretDist = 650 + Math.random() * 550;
+    islandWorld.secretPortal = { x: p.x, y: p.y, timer: 42 };
+    playSfx("boom");
+    showToast("💎 哇！！脚下突然出现闪光裂缝——掉进《水晶大探秘》秘境啦！");
+  }
+
+  if (islandWorld.secretPortal) {
+    islandWorld.secretPortal.timer--;
+    if (islandWorld.secretPortal.timer <= 0) {
+      islandWorld.secretPortal = null;
+      startLevel("crystal-secret");
+      return;
+    }
+  }
+
+  // NPC 蛋仔漫步
+  islandWorld.npcs.forEach((n) => {
+    n.x += n.vx;
+    n.y += n.vy;
+    if (n.x < 180 || n.x > 880) n.vx *= -1;
+    if (n.y < 260 || n.y > 520) n.vy *= -1;
+  });
+
+  // 触碰建筑或传送门自动交互（带冷却防止连弹）
+  if (islandWorld.cooldownLandmark === 0 && !islandWorld.secretPortal && document.getElementById("modal-overlay").classList.contains("hidden")) {
+    for (const lm of islandWorld.landmarks) {
+      const d = Math.hypot(p.x - lm.x, p.y - lm.y);
+      if (d < lm.r + 12) {
+        islandWorld.cooldownLandmark = 95;
+        // 稍微退开一点避免关弹窗立刻重触发
+        p.x += (p.x - lm.x) * 0.35;
+        p.y += (p.y - lm.y) * 0.35;
+        p.targetX = null;
+        p.targetY = null;
+        lm.act();
+        break;
+      }
+    }
+  }
+}
+
+// 颜色辅助：生成3D球体明暗立体渐变色
+function shadeHex(hex, percent) {
+  const clean = (hex || "#ff85b3").replace("#", "");
+  const num = parseInt(clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean, 16);
+  const r = Math.min(255, Math.max(0, ((num >> 16) & 255) + percent));
+  const g = Math.min(255, Math.max(0, ((num >> 8) & 255) + percent));
+  const b = Math.min(255, Math.max(0, (num & 255) + percent));
+  return `rgb(${r},${g},${b})`;
+}
+
+// 正宗3D立体圆乎乎Q弹蛋仔绘制（带头顶呆毛、立体球面光影、白肚皮/面罩、水灵大眼睛、粉腮红、摇摆小肉手小短腿！）
+function drawEggCharacter(ctx, x, y, r, color, icon, label, hasWings = false, hatText = "") {
+  ctx.save();
+  const t = Date.now() * 0.008;
+  const bob = Math.sin(t + x * 0.05) * (r * 0.08);
+  const swing = Math.sin(t * 1.4 + x * 0.1) * 4;
+  const cy = y + bob;
+
+  // 1. 地面柔和立体投影
+  const shadowGrad = ctx.createRadialGradient(x, y + r * 1.06, 2, x, y + r * 1.06, r * 1.15);
+  shadowGrad.addColorStop(0, "rgba(25, 30, 60, 0.34)");
+  shadowGrad.addColorStop(1, "rgba(25, 30, 60, 0)");
+  ctx.fillStyle = shadowGrad;
+  ctx.beginPath();
+  ctx.ellipse(x, y + r * 1.06, r * 1.05, r * 0.38, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. 少女仙女蝴蝶装流光双层仙女翅膀
+  if (hasWings) {
+    const flap = Math.sin(Date.now() * 0.012) * 0.22;
+    [-1, 1].forEach((dir) => {
+      ctx.save();
+      ctx.translate(x + dir * r * 0.65, cy - r * 0.1);
+      ctx.rotate(dir * (0.35 + flap));
+      const wg = ctx.createRadialGradient(0, 0, 2, dir * r * 0.5, -4, r * 1.1);
+      wg.addColorStop(0, "rgba(255, 245, 255, 0.96)");
+      wg.addColorStop(0.6, "rgba(255, 145, 225, 0.88)");
+      wg.addColorStop(1, "rgba(174, 62, 201, 0.7)");
+      ctx.fillStyle = wg;
+      ctx.strokeStyle = "#ffe066";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(dir * r * 0.52, -r * 0.22, r * 0.72, r * 0.44, dir * -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(dir * r * 0.42, r * 0.28, r * 0.5, r * 0.32, dir * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  // 3. Q弹小短脚丫（一前一后迈步立体感）
+  ctx.fillStyle = "#ffbe55";
+  ctx.strokeStyle = "#d97706";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(x - r * 0.38, y + r * 0.92 + swing * 0.35, r * 0.28, r * 0.17, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(x + r * 0.38, y + r * 0.92 - swing * 0.35, r * 0.28, r * 0.17, 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // 4. 左右圆润小肉手
+  const handGradL = ctx.createRadialGradient(x - r * 0.98, cy + r * 0.1, 1, x - r * 0.98, cy + r * 0.1, r * 0.35);
+  handGradL.addColorStop(0, shadeHex(color, 45));
+  handGradL.addColorStop(1, shadeHex(color, -25));
+  ctx.fillStyle = handGradL;
+  ctx.beginPath();
+  ctx.ellipse(x - r * 0.96, cy + r * 0.12 - swing * 0.4, r * 0.26, r * 0.2, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x + r * 0.96, cy + r * 0.12 + swing * 0.4, r * 0.26, r * 0.2, 0.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 5. 圆滚滚3D立体蛋仔主身体（微胖蛋形 + 左上高光 + 右下环境反光立体阴影）
+  const bodyGrad = ctx.createRadialGradient(
+    x - r * 0.35,
+    cy - r * 0.38,
+    r * 0.12,
+    x,
+    cy,
+    r * 1.18
+  );
+  bodyGrad.addColorStop(0, shadeHex(color, 68));
+  bodyGrad.addColorStop(0.48, color);
+  bodyGrad.addColorStop(0.88, shadeHex(color, -32));
+  bodyGrad.addColorStop(1, shadeHex(color, -55));
+
+  ctx.fillStyle = bodyGrad;
+  ctx.strokeStyle = "rgba(255,255,255,0.65)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(x, cy, r * 1.02, r * 1.06, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // 6. 蛋仔标志性头顶Q弹小呆毛/天线揪揪
+  ctx.strokeStyle = shadeHex(color, -20);
+  ctx.lineWidth = Math.max(3, r * 0.16);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x, cy - r * 1.02);
+  ctx.quadraticCurveTo(x + r * 0.12, cy - r * 1.32, x + Math.sin(t) * 3, cy - r * 1.36);
+  ctx.stroke();
+  ctx.fillStyle = shadeHex(color, 35);
+  ctx.beginPath();
+  ctx.arc(x + Math.sin(t) * 3, cy - r * 1.38, r * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 7. 蛋仔奶白色软萌面部窗 & 肚皮高光贴片
+  const faceGrad = ctx.createLinearGradient(x, cy - r * 0.45, x, cy + r * 0.45);
+  faceGrad.addColorStop(0, "#ffffff");
+  faceGrad.addColorStop(1, "#fff0f6");
+  ctx.fillStyle = faceGrad;
+  ctx.beginPath();
+  ctx.ellipse(x, cy - r * 0.06, r * 0.68, r * 0.52, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 左上角果冻感3D清透反光斑
+  ctx.fillStyle = "rgba(255, 255, 255, 0.58)";
+  ctx.beginPath();
+  ctx.ellipse(x - r * 0.44, cy - r * 0.58, r * 0.24, r * 0.12, -0.55, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 8. 水灵灵大黑豆眼 + 双星高光 + 粉扑扑腮红 + 微笑小嘴
+  const eyeX = r * 0.27;
+  const eyeY = cy - r * 0.12;
+  const eyeR = Math.max(2.6, r * 0.14);
+  ctx.fillStyle = "#2b2d42";
+  ctx.beginPath();
+  ctx.ellipse(x - eyeX, eyeY, eyeR * 0.88, eyeR * 1.12, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + eyeX, eyeY, eyeR * 0.88, eyeR * 1.12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 眼神高光点
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(x - eyeX - eyeR * 0.25, eyeY - eyeR * 0.32, eyeR * 0.36, 0, Math.PI * 2);
+  ctx.arc(x + eyeX - eyeR * 0.25, eyeY - eyeR * 0.32, eyeR * 0.36, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 软萌粉腮红
+  ctx.fillStyle = "rgba(255, 107, 157, 0.55)";
+  ctx.beginPath();
+  ctx.ellipse(x - r * 0.44, cy + r * 0.06, r * 0.16, r * 0.09, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + r * 0.44, cy + r * 0.06, r * 0.16, r * 0.09, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 开朗小嘴巴（ω形甜笑）
+  ctx.strokeStyle = "#e03131";
+  ctx.lineWidth = Math.max(1.6, r * 0.08);
+  ctx.beginPath();
+  ctx.arc(x, cy + r * 0.04, r * 0.14, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.stroke();
+
+  // 9. 肚子上的精致皮肤小徽章/配饰（让衣服既明显又不挡住可爱的蛋仔脸！）
+  if (icon) {
+    ctx.font = `${Math.max(11, Math.round(r * 0.56))}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(icon, x, cy + r * 0.56);
+  }
+
+  // 头顶精致皇冠（仙女蝴蝶装）
+  if (hatText) {
+    ctx.font = `${Math.max(15, Math.round(r * 0.78))}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillText("👑", x, cy - r * 1.18);
+  }
+
+  // 10. 悬浮胶囊立体名字铭牌
+  if (label) {
+    ctx.font = "bold 12px Microsoft YaHei";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const tw = ctx.measureText(label).width + 16;
+    const tagY = y + r * 1.18;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+    ctx.strokeStyle = shadeHex(color, -15);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x - tw / 2, tagY, tw, 20, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#2b2d42";
+    ctx.fillText(label, x, tagY + 10);
+  }
+  ctx.restore();
+}
+
+// 绘制立体童话小屋商店（2.5D斜视立体墙体、彩色条纹遮阳篷、玻璃橱窗、屋顶大招牌）
+function draw3DShopBuilding(ctx, lm) {
+  ctx.save();
+  const x = lm.x, y = lm.y;
+  const w = lm.r * 2.05, h = lm.r * 1.45;
+
+  // 建筑地面立体阴影
+  ctx.fillStyle = "rgba(20, 35, 70, 0.2)";
+  ctx.beginPath();
+  ctx.ellipse(x, y + h * 0.56, w * 0.62, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 墙体立体底座厚度
+  ctx.fillStyle = "#e9ecef";
+  ctx.strokeStyle = "#adb5bd";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x - w * 0.48, y - h * 0.3, w * 0.96, h * 0.82, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  // 奶油色正面墙体
+  const wallGrad = ctx.createLinearGradient(x, y - h * 0.3, x, y + h * 0.5);
+  wallGrad.addColorStop(0, "#fffdf7");
+  wallGrad.addColorStop(1, "#ffe8cc");
+  ctx.fillStyle = wallGrad;
+  ctx.beginPath();
+  ctx.roundRect(x - w * 0.45, y - h * 0.28, w * 0.9, h * 0.74, 12);
+  ctx.fill();
+
+  // 发光拱形玻璃门 + 侧边精致橱窗
+  ctx.fillStyle = "#74c0fc";
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(x - 14, y + 2, 28, h * 0.44, [12, 12, 2, 2]);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fff3bf";
+  ctx.beginPath();
+  ctx.roundRect(x - w * 0.36, y + 4, 18, 18, 5);
+  ctx.roundRect(x + w * 0.36 - 18, y + 4, 18, 18, 5);
+  ctx.fill();
+
+  // 3D圆顶糖果色屋顶
+  const roofGrad = ctx.createLinearGradient(x, y - h * 0.72, x, y - h * 0.12);
+  roofGrad.addColorStop(0, shadeHex(lm.color, 38));
+  roofGrad.addColorStop(1, shadeHex(lm.color, -18));
+  ctx.fillStyle = roofGrad;
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(x - w * 0.54, y - h * 0.62, w * 1.08, h * 0.46, [24, 24, 10, 10]);
+  ctx.fill();
+  ctx.stroke();
+
+  // 蛋仔街区红白相间立体波浪遮阳篷
+  const stripeCount = 5;
+  const sw = (w * 0.98) / stripeCount;
+  for (let i = 0; i < stripeCount; i++) {
+    ctx.fillStyle = i % 2 === 0 ? lm.color : "#ffffff";
+    ctx.beginPath();
+    ctx.roundRect(x - w * 0.49 + i * sw, y - h * 0.2, sw + 1, 14, [0, 0, 7, 7]);
+    ctx.fill();
+  }
+
+  // 屋顶立体圆形徽章招牌
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = shadeHex(lm.color, -20);
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(x, y - h * 0.56, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = "22px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(lm.icon, x, y - h * 0.56 + 1);
+
+  // 底部立体招牌横幅
+  ctx.font = "bold 12px Microsoft YaHei";
+  const tw = ctx.measureText(lm.name).width + 18;
+  ctx.fillStyle = "#2b2d42";
+  ctx.beginPath();
+  ctx.roundRect(x - tw / 2, y + h * 0.48, tw, 21, 10);
+  ctx.fill();
+  ctx.fillStyle = "#ffe066";
+  ctx.fillText(lm.name, x, y + h * 0.48 + 10.5);
+  ctx.restore();
+}
+
+// 绘制3D星光传送门（立体石台底座 + 旋转能量光环 + 拱形水晶门框）
+function draw3DPortalGate(ctx, lm) {
+  ctx.save();
+  const x = lm.x, y = lm.y;
+  const t = Date.now() * 0.004;
+
+  // 立体多层浮雕石座阶梯
+  ctx.fillStyle = "rgba(20, 30, 60, 0.22)";
+  ctx.beginPath();
+  ctx.ellipse(x, y + 36, 54, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#dee2e6";
+  ctx.strokeStyle = "#adb5bd";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(x, y + 30, 48, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#f8f9fa";
+  ctx.beginPath();
+  ctx.ellipse(x, y + 25, 40, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 外层发光立体拱门环
+  const gateGrad = ctx.createLinearGradient(x - 38, y - 42, x + 38, y + 28);
+  gateGrad.addColorStop(0, shadeHex(lm.color, 45));
+  gateGrad.addColorStop(1, shadeHex(lm.color, -30));
+  ctx.strokeStyle = gateGrad;
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.arc(x, y - 6, 34, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 门内星云能量漩涡
+  const swirlGrad = ctx.createRadialGradient(x, y - 6, 3, x, y - 6, 30);
+  swirlGrad.addColorStop(0, "#ffffff");
+  swirlGrad.addColorStop(0.55, shadeHex(lm.color, 25));
+  swirlGrad.addColorStop(1, "rgba(59, 32, 99, 0.85)");
+  ctx.fillStyle = swirlGrad;
+  ctx.beginPath();
+  ctx.arc(x, y - 6, 29, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 旋转魔法星尘轨迹
+  ctx.strokeStyle = "rgba(255,255,255,0.75)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    const a = t + (i * Math.PI * 2) / 3;
+    ctx.beginPath();
+    ctx.arc(x, y - 6, 18, a, a + 1.1);
+    ctx.stroke();
+  }
+
+  ctx.font = "28px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(lm.icon, x, y - 6 + Math.sin(t * 1.5) * 3);
+
+  // 传送门名字铭牌
+  ctx.font = "bold 12px Microsoft YaHei";
+  const tw = ctx.measureText(lm.name).width + 16;
+  ctx.fillStyle = "rgba(35, 28, 72, 0.9)";
+  ctx.strokeStyle = lm.color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x - tw / 2, y + 32, tw, 21, 10);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(lm.name, x, y + 42.5);
+  ctx.restore();
+}
+
+function renderIsland() {
+  if (currentView !== "view-island") return;
+  const W = islandCanvas.width;
+  const H = islandCanvas.height;
+  const t = Date.now() * 0.002;
+
+  // 1. 梦幻立体天空与远景彩虹云海（高度还原蛋仔派对云端浮空岛氛围！）
+  const skyGrad = ictx.createLinearGradient(0, 0, 0, H);
+  if (state.anniversary) {
+    skyGrad.addColorStop(0, "#120d38");
+    skyGrad.addColorStop(0.45, "#2f1c6a");
+    skyGrad.addColorStop(1, "#6741d9");
+  } else {
+    skyGrad.addColorStop(0, "#4cc9f0");
+    skyGrad.addColorStop(0.48, "#a5f3fc");
+    skyGrad.addColorStop(1, "#ffd6e7");
+  }
+  ictx.fillStyle = skyGrad;
+  ictx.fillRect(0, 0, W, H);
+
+  // 天际跨岛梦幻七彩双霓虹彩虹桥
+  ictx.save();
+  ictx.globalAlpha = state.anniversary ? 0.25 : 0.42;
+  ["#ff6b6b", "#ffa94d", "#ffe066", "#69db7c", "#4dabf7", "#b197fc"].forEach((rc, idx) => {
+    ictx.strokeStyle = rc;
+    ictx.lineWidth = 8;
+    ictx.beginPath();
+    ictx.arc(W / 2, 360, 470 - idx * 8, Math.PI * 1.08, Math.PI * 1.92);
+    ictx.stroke();
+  });
+  ictx.restore();
+
+  // 远景漂浮棉花糖小副岛（左气球飞艇岛 + 右糖果风车岛）
+  [[115, 140, 68], [985, 130, 62]].forEach(([sx, sy, sr], idx) => {
+    const floatY = sy + Math.sin(t + idx * 2) * 5;
+    ictx.fillStyle = "#d97706";
+    ictx.beginPath();
+    ictx.ellipse(sx, floatY + 12, sr * 0.85, 22, 0, 0, Math.PI);
+    ictx.fill();
+    ictx.fillStyle = "#74c69d";
+    ictx.beginPath();
+    ictx.ellipse(sx, floatY + 6, sr, 18, 0, 0, Math.PI * 2);
+    ictx.fill();
+    // 热气球装饰
+    ictx.fillStyle = idx === 0 ? "#ff85c0" : "#ffd43b";
+    ictx.beginPath();
+    ictx.arc(sx, floatY - 32, 22, 0, Math.PI * 2);
+    ictx.fill();
+    ictx.fillStyle = "#ffffff";
+    ictx.fillRect(sx - 6, floatY - 6, 12, 9);
+  });
+
+  // 立体软绵绵白云朵朵
+  islandWorld.clouds.forEach((c) => {
+    const cg = ictx.createLinearGradient(c.x, c.y - 30, c.x, c.y + 25);
+    cg.addColorStop(0, state.anniversary ? "rgba(255,255,255,0.34)" : "#ffffff");
+    cg.addColorStop(1, state.anniversary ? "rgba(208,191,255,0.18)" : "#e3fafc");
+    ictx.fillStyle = cg;
+    ictx.beginPath();
+    ictx.arc(c.x, c.y, 26 * c.s, 0, Math.PI * 2);
+    ictx.arc(c.x + 24 * c.s, c.y - 10 * c.s, 32 * c.s, 0, Math.PI * 2);
+    ictx.arc(c.x + 54 * c.s, c.y, 24 * c.s, 0, Math.PI * 2);
+    ictx.fill();
+  });
+
+  // 周年庆流星雨特效
+  if (state.anniversary) {
+    ictx.save();
+    islandWorld.meteors.forEach((m) => {
+      const mg = ictx.createLinearGradient(m.x, m.y, m.x + 65, m.y - 42);
+      mg.addColorStop(0, "#ffe066");
+      mg.addColorStop(1, "rgba(255,224,102,0)");
+      ictx.strokeStyle = mg;
+      ictx.lineWidth = 3.5;
+      ictx.beginPath();
+      ictx.moveTo(m.x, m.y);
+      ictx.lineTo(m.x + 65, m.y - 42);
+      ictx.stroke();
+      ictx.font = "15px sans-serif";
+      ictx.fillText("🌟", m.x - 5, m.y + 4);
+    });
+    ictx.restore();
+  }
+
+  // 2. 蛋仔岛2.5D厚实立体浮空岩层底座 + 多层青翠草坪（告别扁平椭圆！）
+  // 浮空岛底部云雾光晕
+  const mistGrad = ictx.createRadialGradient(W / 2, 430, 120, W / 2, 440, 540);
+  mistGrad.addColorStop(0, "rgba(255,255,255,0.65)");
+  mistGrad.addColorStop(1, "rgba(255,255,255,0)");
+  ictx.fillStyle = mistGrad;
+  ictx.beginPath();
+  ictx.ellipse(W / 2, 445, 535, 225, 0, 0, Math.PI * 2);
+  ictx.fill();
+
+  // 浮空岛棕色立体岩壁厚边（体现3D厚度！）
+  const cliffGrad = ictx.createLinearGradient(0, 350, 0, 615);
+  cliffGrad.addColorStop(0, "#d9822b");
+  cliffGrad.addColorStop(0.55, "#b35c1e");
+  cliffGrad.addColorStop(1, "#7f3b08");
+  ictx.fillStyle = cliffGrad;
+  ictx.beginPath();
+  ictx.ellipse(W / 2, 404, 502, 212, 0, 0, Math.PI * 2);
+  ictx.fill();
+
+  // 奶油沙滩金边护栏层
+  ictx.fillStyle = "#ffe8a3";
+  ictx.beginPath();
+  ictx.ellipse(W / 2, 382, 498, 206, 0, 0, Math.PI * 2);
+  ictx.fill();
+
+  // 主岛立体柔光翠绿草坪
+  const grassGrad = ictx.createRadialGradient(W / 2, 310, 50, W / 2, 385, 490);
+  grassGrad.addColorStop(0, "#b2f2bb");
+  grassGrad.addColorStop(0.65, "#69db7c");
+  grassGrad.addColorStop(1, "#40c057");
+  ictx.fillStyle = grassGrad;
+  ictx.beginPath();
+  ictx.ellipse(W / 2, 376, 486, 198, 0, 0, Math.PI * 2);
+  ictx.fill();
+
+  // 3. 蛋仔岛中心奶油石砖广场 + 放射状彩色步道 + 中央许愿音乐喷泉！
+  ictx.strokeStyle = "#fff3bf";
+  ictx.lineWidth = 26;
+  ictx.lineCap = "round";
+  [[265, 225], [395, 210], [705, 210], [835, 225], [195, 430], [410, 485], [685, 485], [910, 430], [935, 295]].forEach(([tx, ty]) => {
+    ictx.beginPath();
+    ictx.moveTo(W / 2, 365);
+    ictx.lineTo(tx, ty);
+    ictx.stroke();
+  });
+
+  // 中心圆形马卡龙棋盘大广场
+  const plazaGrad = ictx.createRadialGradient(W / 2, 360, 15, W / 2, 365, 190);
+  plazaGrad.addColorStop(0, "#fffdf5");
+  plazaGrad.addColorStop(0.82, "#fff3bf");
+  plazaGrad.addColorStop(1, "#ffd8a8");
+  ictx.fillStyle = plazaGrad;
+  ictx.strokeStyle = "#ffffff";
+  ictx.lineWidth = 5;
+  ictx.beginPath();
+  ictx.ellipse(W / 2, 365, 185, 86, 0, 0, Math.PI * 2);
+  ictx.fill();
+  ictx.stroke();
+
+  // 广场中央精致立体蛋仔喷泉池
+  ictx.save();
+  ictx.fillStyle = "#e9ecef";
+  ictx.beginPath();
+  ictx.ellipse(W / 2, 355, 52, 24, 0, 0, Math.PI * 2);
+  ictx.fill();
+  ictx.fillStyle = "#4dabf7";
+  ictx.beginPath();
+  ictx.ellipse(W / 2, 353, 44, 19, 0, 0, Math.PI * 2);
+  ictx.fill();
+  // 动态涌泉水花珠
+  ictx.fillStyle = "rgba(255,255,255,0.88)";
+  for (let i = 0; i < 6; i++) {
+    const ang = t * 2 + (i * Math.PI) / 3;
+    const spX = W / 2 + Math.cos(ang) * 18;
+    const spY = 345 + Math.sin(ang) * 6 - Math.abs(Math.sin(t * 3 + i)) * 12;
+    ictx.beginPath();
+    ictx.arc(spX, spY, 4, 0, Math.PI * 2);
+    ictx.fill();
+  }
+  ictx.restore();
+
+  // 岛屿四周精致绿化点缀（圆球小树、花簇、彩色气球束）
+  [[145, 315], [160, 365], [325, 275], [775, 275], [845, 365], [545, 520]].forEach(([tx, ty], i) => {
+    ictx.fillStyle = "rgba(0,0,0,0.14)";
+    ictx.beginPath();
+    ictx.ellipse(tx, ty + 14, 15, 6, 0, 0, Math.PI * 2);
+    ictx.fill();
+    ictx.fillStyle = "#8d5524";
+    ictx.fillRect(tx - 4, ty, 8, 14);
+    const treeGrad = ictx.createRadialGradient(tx - 5, ty - 10, 2, tx, ty - 6, 20);
+    treeGrad.addColorStop(0, i % 2 === 0 ? "#b2f2bb" : "#ffc9c9");
+    treeGrad.addColorStop(1, i % 2 === 0 ? "#2f9e44" : "#f06595");
+    ictx.fillStyle = treeGrad;
+    ictx.beginPath();
+    ictx.arc(tx, ty - 8, 17, 0, Math.PI * 2);
+    ictx.fill();
+  });
+
+  // 4. 最前方地标：华丽立体梦幻摩天轮（双A字立体支架 + 霓虹双光圈 + 立体蛋形太空舱吊篮！）
+  const fw = islandWorld.landmarks[0];
+  ictx.save();
+  const wheelCX = fw.x, wheelCY = fw.y - 28, R = 68;
+  // 摩天轮底座观景台
+  ictx.fillStyle = "#ffd6e7";
+  ictx.strokeStyle = "#ffffff";
+  ictx.lineWidth = 3;
+  ictx.beginPath();
+  ictx.roundRect(wheelCX - 56, fw.y + 38, 112, 20, 10);
+  ictx.fill();
+  ictx.stroke();
+
+  // 立体A型钢架
+  ictx.strokeStyle = "#f06595";
+  ictx.lineWidth = 7;
+  ictx.beginPath();
+  ictx.moveTo(wheelCX - 42, fw.y + 46);
+  ictx.lineTo(wheelCX, wheelCY);
+  ictx.lineTo(wheelCX + 42, fw.y + 46);
+  ictx.stroke();
+
+  // 双层发光轮圈
+  ictx.strokeStyle = "#ffd43b";
+  ictx.lineWidth = 6;
+  ictx.beginPath();
+  ictx.arc(wheelCX, wheelCY, R, 0, Math.PI * 2);
+  ictx.stroke();
+  ictx.strokeStyle = "#ffffff";
+  ictx.lineWidth = 2.5;
+  ictx.beginPath();
+  ictx.arc(wheelCX, wheelCY, R - 12, 0, Math.PI * 2);
+  ictx.stroke();
+
+  for (let i = 0; i < 8; i++) {
+    const ang = islandWorld.wheelAngle + (i * Math.PI) / 4;
+    const cx = wheelCX + Math.cos(ang) * R;
+    const cy = wheelCY + Math.sin(ang) * R;
+    ictx.strokeStyle = "rgba(255,255,255,0.85)";
+    ictx.lineWidth = 2;
+    ictx.beginPath();
+    ictx.moveTo(wheelCX, wheelCY);
+    ictx.lineTo(cx, cy);
+    ictx.stroke();
+
+    // 立体糖果色摩天轮小座舱（始终垂直悬挂！）
+    const cabColor = ["#ff6b9d", "#4dabf7", "#ffd43b", "#63e6be"][i % 4];
+    ictx.fillStyle = cabColor;
+    ictx.strokeStyle = "#ffffff";
+    ictx.lineWidth = 2;
+    ictx.beginPath();
+    ictx.roundRect(cx - 11, cy - 8, 22, 18, 8);
+    ictx.fill();
+    ictx.stroke();
+    ictx.fillStyle = "rgba(255,255,255,0.85)";
+    ictx.fillRect(cx - 7, cy - 5, 14, 7);
+  }
+  // 摩天轮轴心大星星徽章
+  ictx.fillStyle = "#ff6b9d";
+  ictx.beginPath();
+  ictx.arc(wheelCX, wheelCY, 13, 0, Math.PI * 2);
+  ictx.fill();
+  ictx.font = "15px sans-serif";
+  ictx.textAlign = "center";
+  ictx.textBaseline = "middle";
+  ictx.fillText("⭐", wheelCX, wheelCY + 1);
+  ictx.font = "bold 12px Microsoft YaHei";
+  ictx.fillStyle = "#a61e4d";
+  ictx.fillText("🎡 梦幻摩天轮(走近乘坐)", wheelCX, fw.y + 70);
+  ictx.restore();
+
+  // 5. 按Y坐标前后景深排序渲染：商店小屋、星光传送门、NPC蛋仔与主角立体粉蛋！（走近房子前面遮挡房子，走到后面有真实空间立体层次！）
+  const renderQueue = [];
+  islandWorld.landmarks.forEach((lm) => {
+    if (lm.id === "ferris") return;
+    renderQueue.push({
+      sortY: lm.y,
+      draw: () => (lm.isPortal ? draw3DPortalGate(ictx, lm) : draw3DShopBuilding(ictx, lm))
+    });
+  });
+
+  // 脚下突然出现的【水晶秘境】立体晶簇漩涡
+  if (islandWorld.secretPortal) {
+    const sp = islandWorld.secretPortal;
+    renderQueue.push({
+      sortY: sp.y - 1,
+      draw: () => {
+        ictx.save();
+        const sg = ictx.createRadialGradient(sp.x, sp.y + 8, 4, sp.x, sp.y + 8, 50);
+        sg.addColorStop(0, "#f3d9fa");
+        sg.addColorStop(0.5, "#ae3ec9");
+        sg.addColorStop(1, "rgba(59, 13, 84, 0.9)");
+        ictx.fillStyle = sg;
+        ictx.strokeStyle = "#ffd43b";
+        ictx.lineWidth = 4;
+        ictx.beginPath();
+        ictx.ellipse(sp.x, sp.y + 10, 50, 26, 0, 0, Math.PI * 2);
+        ictx.fill();
+        ictx.stroke();
+        ictx.font = "bold 14px Microsoft YaHei";
+        ictx.fillStyle = "#ffffff";
+        ictx.textAlign = "center";
+        ictx.fillText("💎 哇！脚下水晶秘境塌陷啦！", sp.x, sp.y - 36);
+        ictx.restore();
+      }
+    });
+  }
+
+  islandWorld.npcs.forEach((n) => {
+    renderQueue.push({
+      sortY: n.y,
+      draw: () => drawEggCharacter(ictx, n.x, n.y, 19, n.color, n.icon, n.name)
+    });
+  });
+
+  const skin = getCurrentSkin();
+  renderQueue.push({
+    sortY: islandWorld.player.y,
+    draw: () =>
+      drawEggCharacter(
+        ictx,
+        islandWorld.player.x,
+        islandWorld.player.y,
+        25,
+        skin.color,
+        skin.icon,
+        skin.name,
+        Boolean(skin.wings),
+        skin.canFlyFree ? "crown" : ""
+      )
+  });
+
+  renderQueue.sort((a, b) => a.sortY - b.sortY);
+  renderQueue.forEach((item) => item.draw());
+}
+
+// 岛屿点击寻路 & 点击NPC聊天（兼容 iOS 12+ 触摸与点击）
+bindCanvasTap(islandCanvas, (sx, sy) => {
+  for (const n of islandWorld.npcs) {
+    if (Math.hypot(sx - n.x, sy - n.y) < 28) {
+      playSfx("pop");
+      showToast(`${n.icon} ${n.name}：“${n.msg}”`);
+      return;
+    }
+  }
+  islandWorld.player.targetX = sx;
+  islandWorld.player.targetY = sy;
+});
+
+// ======================= 横版闯关游戏引擎（支持全部主播关卡、派对、卡车与水晶秘境） =======================
+const playCanvas = document.getElementById("play-canvas");
+const pctx = playCanvas.getContext("2d");
+
+let activeRun = null;
+
+function startLevel(levelId) {
+  const lvl = findLevelById(levelId);
+  if (!lvl) return;
+
+  if (lvl.isRoomHunt) {
+    switchView("view-room-hunt");
+    return;
+  }
+
+  switchView("view-play");
+  document.getElementById("play-category").textContent = lvl.group;
+  document.getElementById("play-title").textContent = lvl.name;
+  document.getElementById("play-tip").textContent = lvl.tip;
+
+  const stage = buildStageEntities(lvl);
+  const skin = getCurrentSkin();
+
+  activeRun = {
+    lvl,
+    stage,
+    camX: 0,
+    finished: false,
+    collectedCoins: 0,
+    rescuedEggs: 0,
+    crystals: 0,
+    hasCreatorMagic: Boolean(skin.canFlyFree), // 穿仙女蝴蝶装自带免费无限魔法！
+    tempWallPass: false,
+    activeSkill: skin.canFlyFree ? "flyCarpet" : null,
+    projectiles: [],
+    bannerTimer: 0,
+    player: {
+      x: 110,
+      y: stage.groundY - 30,
+      vx: 0,
+      vy: 0,
+      r: 24,
+      scale: 1,      // 0.6变小 / 1.45变大
+      sliding: false,
+      onGround: false,
+      shield: hasSkill("bubbleShield") ? 1 : 0,
+      invuln: 0
+    },
+    keys: {}
+  };
+
+  if (lvl.mode === "iron-wall") {
+    showPlayBanner("🪨 铁头沙沙沙一个人先进石墙啦！快吃发光气泡拿【穿墙术】跟上去！");
+  } else if (lvl.mode === "spooky-canyon") {
+    showPlayBanner("👻 哇呀！前面峡谷纸人突然跳出来了！快捡金色魔法球打败它！");
+  } else if (lvl.mode === "crystal-secret") {
+    showPlayBanner("💎 惊喜掉入《水晶大探秘》！小心变异蛋，击败水晶之王赢大奖！");
+  } else {
+    document.getElementById("play-banner").classList.add("hidden");
+  }
+
+  renderSkillToolbar();
+}
+
+function showPlayBanner(text) {
+  const b = document.getElementById("play-banner");
+  b.textContent = text;
+  b.classList.remove("hidden");
+  if (activeRun) activeRun.bannerTimer = 200;
+}
+
+function renderSkillToolbar() {
+  const bar = document.getElementById("skill-toolbar");
+  bar.innerHTML = "";
+  if (!activeRun) return;
+  const skin = getCurrentSkin();
+
+  const buttons = [
+    { key: "flyCarpet", label: "🐟 魔鬼鱼飞毯", freeInMode: activeRun.lvl.mode === "manta-river" || activeRun.lvl.mode === "bridge-trick" },
+    { key: "ironHead", label: "🪨 铁头沙沙撞", freeInMode: activeRun.lvl.mode === "plank-smash" },
+    { key: "wallPass", label: "👻 穿墙术", freeInMode: activeRun.tempWallPass },
+    { key: "stepBox", label: "📦 垫脚箱", freeInMode: false },
+    { key: "shrink", label: "🐜 变小", freeInMode: false },
+    { key: "giant", label: "🦕 变大", freeInMode: false }
+  ];
+
+  buttons.forEach((b) => {
+    const unlocked = hasSkill(b.key) || b.freeInMode || skin.canFlyFree;
+    const btn = document.createElement("button");
+    btn.className = "skill-chip-btn" + (activeRun.activeSkill === b.key ? " active" : "") + (!unlocked ? " locked" : "");
+    btn.textContent = b.label + (unlocked ? "" : "(店购)");
+    btn.onclick = () => {
+      if (!unlocked) {
+        return showToast("去蛋仔岛【本领商店】花 50/60 蛋币买套餐，或穿少女仙女蝴蝶装即可无限使用！");
+      }
+      playSfx("pop");
+      if (b.key === "stepBox") {
+        // 脚下立刻放一个垫脚箱平台！
+        activeRun.stage.platforms.push({
+          x: activeRun.player.x - 32,
+          y: activeRun.player.y + activeRun.player.r + 2,
+          w: 64,
+          h: 20,
+          type: "pad"
+        });
+        activeRun.player.vy = -8.5;
+        showToast("📦 脚下放好垫脚箱啦！");
+        return;
+      }
+      if (b.key === "ironHead") {
+        triggerIronHeadCharge();
+        return;
+      }
+      if (b.key === "shrink") {
+        activeRun.player.scale = activeRun.player.scale === 0.58 ? 1 : 0.58;
+        showToast(activeRun.player.scale < 1 ? "🐜 变小啦！可以钻过矮缝隙！" : "恢复正常大小！");
+        return;
+      }
+      if (b.key === "giant") {
+        activeRun.player.scale = activeRun.player.scale === 1.45 ? 1 : 1.45;
+        showToast(activeRun.player.scale > 1 ? "🦕 变大啦！跳得更高还能撞飞小怪！" : "恢复正常大小！");
+        return;
+      }
+      activeRun.activeSkill = activeRun.activeSkill === b.key ? null : b.key;
+      renderSkillToolbar();
+    };
+    bar.appendChild(btn);
+  });
+}
+
+function triggerIronHeadCharge() {
+  if (!activeRun) return;
+  const p = activeRun.player;
+  p.vx = 11;
+  playSfx("boom");
+  // 撞碎前方木板与小怪
+  activeRun.stage.walls = activeRun.stage.walls.filter((w) => {
+    if (w.kind === "woodPlank" && Math.abs(w.x - p.x) < 150) {
+      showToast("🪨 铁头沙沙沙轰隆一声撞破了木板！");
+      return false;
+    }
+    return true;
+  });
+}
+
+function castCreatorMagic() {
+  if (!activeRun) return;
+  const skin = getCurrentSkin();
+  const p = activeRun.player;
+
+  // 如果拥有铁头技能或处于木板关/卡车关，按魔法键同时触发冲撞与魔法弹
+  if (hasSkill("ironHead") || activeRun.lvl.mode === "plank-smash" || activeRun.stage.isTruckMode) {
+    triggerIronHeadCharge();
+  }
+
+  if (activeRun.hasCreatorMagic || skin.canFlyFree || activeRun.lvl.mode === "supermarket" || activeRun.lvl.mode === "crystal-realm") {
+    playSfx("jump");
+    activeRun.projectiles.push({ x: p.x + 20, y: p.y, vx: 9.5 });
+  } else {
+    showToast("✨ 快去捡前方的金色【玩创者魔法球】，或者换上仙女蝴蝶装免费放魔法！");
+  }
+}
+
+function updatePlay() {
+  if (currentView !== "view-play" || !activeRun || activeRun.finished) return;
+  const { stage, player: p, keys } = activeRun;
+  const skin = getCurrentSkin();
+
+  if (activeRun.bannerTimer > 0) {
+    activeRun.bannerTimer--;
+    if (activeRun.bannerTimer === 0) document.getElementById("play-banner").classList.add("hidden");
+  }
+  if (p.invuln > 0) p.invuln--;
+
+  const effR = p.r * p.scale * (p.sliding ? 0.62 : 1);
+  const baseSpeed = stage.isTruckMode ? 5.6 : 4.4;
+
+  if (keys["ArrowLeft"] || keys["KeyA"] || keys["left"]) p.vx = -baseSpeed;
+  else if (keys["ArrowRight"] || keys["KeyD"] || keys["right"]) p.vx = baseSpeed;
+  else p.vx *= stage.isTruckMode ? 0.94 : 0.78;
+
+  p.sliding = Boolean(keys["ArrowDown"] || keys["KeyS"] || keys["down"]);
+
+  const flying = activeRun.activeSkill === "flyCarpet" || Boolean(skin.canFlyFree && (keys["ArrowUp"] || keys["KeyW"] || keys["up"]));
+
+  if ((keys["ArrowUp"] || keys["KeyW"] || keys["Space"] || keys["up"]) && !stage.isTruckMode) {
+    if (flying) {
+      p.vy = -4.2;
+    } else if (p.onGround) {
+      p.vy = p.scale > 1 ? -13.2 : -11.4;
+      p.onGround = false;
+      playSfx("jump");
+    }
+  }
+
+  p.vy += flying ? 0.22 : 0.56;
+  if (p.vy > 12) p.vy = 12;
+
+  p.x += p.vx;
+  p.x = Math.max(30, Math.min(stage.W - 30, p.x));
+
+  // 墙壁碰撞检测（石门、木板、矮天花板）
+  const canPassWall = activeRun.activeSkill === "wallPass" || activeRun.tempWallPass || hasSkill("wallPass");
+  for (let i = stage.walls.length - 1; i >= 0; i--) {
+    const w = stage.walls[i];
+    const overlapX = p.x + effR > w.x && p.x - effR < w.x + w.w;
+    const overlapY = p.y + effR > w.y && p.y - effR < w.y + w.h;
+    if (overlapX && overlapY) {
+      if (w.kind === "stoneSingle" && canPassWall) {
+        // 穿墙术直接穿过！
+        continue;
+      }
+      if (w.kind === "woodPlank" && (stage.isTruckMode || p.scale > 1 || hasSkill("ironHead"))) {
+        stage.walls.splice(i, 1);
+        playSfx("boom");
+        showToast("💥 撞碎了挡路木板！");
+        continue;
+      }
+      if (w.kind === "lowCeiling" && (p.sliding || p.scale < 0.8)) {
+        continue;
+      }
+      // 阻挡回退
+      if (p.vx > 0) p.x = w.x - effR;
+      else if (p.vx < 0) p.x = w.x + w.w + effR;
+    }
+  }
+
+  // 垂直移动与平台落地（含摇晃木桥、踩上去会碎的粉色方块、蹦蹦床、加速带）
+  const prevBottom = p.y + effR;
+  p.y += p.vy;
+  p.onGround = false;
+
+  stage.platforms.forEach((plat) => {
+    if (plat.broken) return;
+    if (plat.type === "shaky") {
+      plat.shakeOffset = Math.sin(Date.now() * 0.025 + plat.x) * 6;
+    }
+    const py = plat.y + (plat.shakeOffset || 0);
+    const withinX = p.x + effR * 0.7 > plat.x && p.x - effR * 0.7 < plat.x + plat.w;
+    if (withinX && p.vy >= 0 && prevBottom <= py + 14 && p.y + effR >= py) {
+      p.y = py - effR;
+      p.vy = 0;
+      p.onGround = true;
+
+      if (plat.type === "shaky") {
+        // 骗人木桥会晃动推人
+        p.x += Math.sin(Date.now() * 0.03) * 1.9;
+      } else if (plat.type === "trampoline") {
+        p.vy = -14.2;
+        p.onGround = false;
+        playSfx("jump");
+      } else if (plat.type === "boost") {
+        p.vx = 9.8;
+      } else if (plat.type === "pinkBreak") {
+        plat.timer = (plat.timer || 0) + 1;
+        if (plat.timer > 24) {
+          plat.broken = true;
+          plat.respawn = 150;
+          playSfx("boom");
+        }
+      }
+    }
+  });
+
+  // 碎裂粉色方块定时恢复，防止卡关
+  stage.platforms.forEach((plat) => {
+    if (plat.broken) {
+      plat.respawn--;
+      if (plat.respawn <= 0) {
+        plat.broken = false;
+        plat.timer = 0;
+      }
+    }
+  });
+
+  // 传送门检测（《我被牌子骗了》桥边传送门直达对岸）
+  stage.portals.forEach((pt) => {
+    if (Math.hypot(p.x - pt.x, p.y - pt.y) < 42) {
+      p.x = pt.toX;
+      p.y = pt.toY;
+      p.vy = 0;
+      playSfx("win");
+      showToast("🌀 嗖！穿过传送门直接安全到达木桥对岸啦！");
+    }
+  });
+
+  // 拾取物检测（蛋币、穿墙术气泡、玩创者魔法、超市躲藏蛋仔、变大变小糖果、水晶）
+  const magnetRange = hasSkill("coinMagnet") ? 135 : 38;
+  stage.pickups.forEach((pk) => {
+    if (pk.taken) return;
+    const dist = Math.hypot(p.x - pk.x, p.y - pk.y);
+    if (pk.kind === "coin" && hasSkill("coinMagnet") && dist < magnetRange) {
+      pk.x += (p.x - pk.x) * 0.18;
+      pk.y += (p.y - pk.y) * 0.18;
+    }
+    if (dist < effR + 22) {
+      pk.taken = true;
+      if (pk.kind === "coin") {
+        activeRun.collectedCoins += 2;
+        state.coins += 2;
+        playSfx("coin");
+        updateHUD();
+      } else if (pk.kind === "learnWallPass") {
+        activeRun.tempWallPass = true;
+        activeRun.activeSkill = "wallPass";
+        playSfx("win");
+        showPlayBanner("👻 得到本领【穿墙术】！现在直接走过去穿过石墙吧！");
+        renderSkillToolbar();
+      } else if (pk.kind === "creatorMagic") {
+        activeRun.hasCreatorMagic = true;
+        playSfx("win");
+        showPlayBanner("✨ 获得“玩创者”赐予的魔法！按右侧【✨魔法】或空格键发射光球打败敌人！");
+      } else if (pk.kind === "hiddenEgg") {
+        activeRun.rescuedEggs++;
+        state.coins += 5;
+        playSfx("win");
+        showToast(`🥚 找到了躲在超市里的第 ${activeRun.rescuedEggs} 只可爱蛋仔！（奖励+5蛋币）`);
+        updateHUD();
+      } else if (pk.kind === "shrinkCandy") {
+        p.scale = 0.58;
+        playSfx("pop");
+        showToast("🍬 吃下变小糖果！身体变迷你，快钻过前面的窄通道！");
+      } else if (pk.kind === "giantCandy") {
+        p.scale = 1.45;
+        playSfx("win");
+        showToast("🍬 吃下变大糖果！大步跳过去撞碎木板吧！");
+      } else if (pk.kind === "crystal") {
+        activeRun.crystals++;
+        state.coins += 10;
+        playSfx("coin");
+        showToast(`💎 收集到秘境紫水晶 (+10蛋币)！`);
+        updateHUD();
+      }
+    }
+  });
+
+  // 魔法弹飞行打怪（打纸人、果冻怪物、变异蛋、水晶之王）
+  for (let i = activeRun.projectiles.length - 1; i >= 0; i--) {
+    const proj = activeRun.projectiles[i];
+    proj.x += proj.vx;
+    let hit = false;
+    for (let j = stage.hazards.length - 1; j >= 0; j--) {
+      const hz = stage.hazards[j];
+      if (hz.kind === "river" || hz.kind === "spike") continue;
+      if (proj.x > hz.x - 10 && proj.x < hz.x + hz.w + 10 && proj.y > hz.y - 15 && proj.y < hz.y + hz.h + 15) {
+        hz.hp = (hz.hp || 1) - 1;
+        hit = true;
+        playSfx("boom");
+        if (hz.hp <= 0) {
+          if (hz.kind === "paperGhost") showToast("🎉 三人齐心协力用玩创者魔法打败了纸人！");
+          if (hz.kind === "bossCrystal") {
+            state.coins += 30;
+            showToast("👑 成功击败【水晶之王】！爆出 30 枚秘境蛋币！");
+            updateHUD();
+          }
+          stage.hazards.splice(j, 1);
+        }
+        break;
+      }
+    }
+    if (hit || proj.x > stage.W) activeRun.projectiles.splice(i, 1);
+  }
+
+  // 怪物与机关巡逻及碰撞
+  for (let i = stage.hazards.length - 1; i >= 0; i--) {
+    const hz = stage.hazards[i];
+    if (hz.vx) {
+      hz.x += hz.vx;
+      if (Math.abs(hz.x - hz.baseX) > hz.range) hz.vx *= -1;
+    }
+
+    const hitX = p.x + effR * 0.75 > hz.x && p.x - effR * 0.75 < hz.x + hz.w;
+    const hitY = p.y + effR * 0.8 > hz.y && p.y - effR * 0.8 < hz.y + hz.h;
+
+    if (hitX && hitY) {
+      if (hz.kind === "river") {
+        if (flying) {
+          p.vy = -5;
+        } else {
+          // 魔鬼鱼伙伴救回岸边
+          p.x = 160;
+          p.y = stage.groundY - 50;
+          p.vy = 0;
+          playSfx("pop");
+          showToast("🐟 哎呀掉水里啦！魔鬼鱼蛋仔把你托回了岸上（试试传送门或魔鬼鱼飞毯）！");
+        }
+        continue;
+      }
+
+      // 变大状态可直接踩扁小果冻怪/变异蛋
+      if (p.scale > 1.2 && (hz.kind === "jelly" || hz.kind === "mutantEgg")) {
+        stage.hazards.splice(i, 1);
+        playSfx("boom");
+        continue;
+      }
+
+      if (p.invuln === 0) {
+        if (p.shield > 0) {
+          p.shield--;
+          p.invuln = 60;
+          playSfx("pop");
+          showToast("🫧 泡泡护盾帮你挡住了一次机关伤害！");
+        } else {
+          p.invuln = 55;
+          p.vy = -8.5;
+          p.x = Math.max(90, p.x - 95);
+          playSfx("boom");
+          if (hz.kind === "paperGhost") showToast("😱 纸人吓得大家跳了起来！快按【✨魔法】键打败它！");
+          else showToast("⚡ 碰到机关啦，稳住节奏跳过去！");
+        }
+      }
+    }
+  }
+
+  // 卡车大决战对手卡车竞速
+  if (stage.rivalTrucks) {
+    stage.rivalTrucks.forEach((rt) => {
+      rt.x += rt.vx;
+      if (Math.abs(p.x - rt.x) < 48 && Math.abs(p.y - rt.y) < 40 && p.vx > rt.vx) {
+        rt.x -= 45; // 玩家卡车撞退对手！
+        playSfx("boom");
+      }
+    });
+  }
+
+  // 掉出最底部保护兜底
+  if (p.y > 540) {
+    p.y = 260;
+    p.vy = 0;
+    p.x = Math.max(100, p.x - 80);
+  }
+
+  // 摄像机平滑跟随
+  activeRun.camX = Math.max(0, Math.min(stage.W - playCanvas.width, p.x - 320));
+
+  // 终点检测：触碰黄银色写着【胜利】的小纸条！
+  const g = stage.goal;
+  if (p.x + effR > g.x && p.x - effR < g.x + g.w && p.y + effR > g.y) {
+    finishLevelWin();
+  }
+}
+
+function finishLevelWin() {
+  if (!activeRun || activeRun.finished) return;
+  activeRun.finished = true;
+  playSfx("win");
+
+  const lvl = activeRun.lvl;
+  state.coins += lvl.rewardCoins;
+  state.clearedLevels[lvl.id] = true;
+
+  // 玩游戏随机掉落蛋币、贝壳、中级手册、终极手册！（严格遵守“中/终极手册只能掉落不能买”）
+  const drops = [];
+  const roll = Math.random();
+  if (!state.manuals.medium && (roll < 0.35 || lvl.rewardCoins >= 55)) {
+    state.manuals.medium = true;
+    drops.push("📙 惊喜掉落非卖品《中级手册》！");
+  } else if (!state.manuals.ultimate && (lvl.id === "crystal-secret" || lvl.rewardCoins >= 75) && Math.random() < 0.45) {
+    state.manuals.ultimate = true;
+    drops.push("📕 传说掉落非卖品《终极手册》（内含贝壳秘密）！");
+  }
+
+  if (lvl.id === "crystal-secret" && Math.random() < 0.5) {
+    state.shells += 1;
+    drops.push("🐚 秘境奇迹掉落：1 颗珍贵贝壳（可换 1000 蛋币）！");
+  }
+
+  updateHUD();
+
+  openModal("🏆 摸到黄银色【胜利】小纸条 · 闯关成功！", (body) => {
+    const box = document.createElement("div");
+    box.style.textAlign = "center";
+    box.innerHTML = `
+      <div style="font-size:56px">🎉🧾✨</div>
+      <h3 style="margin:8px 0">恭喜通过《${lvl.name}》！</h3>
+      <p style="font-size:16px;color:#d9480f;font-weight:800">本关通关奖励：+${lvl.rewardCoins} 蛋币 ${activeRun.collectedCoins ? `（沿途收集 +${activeRun.collectedCoins} 蛋币）` : ""}</p>
+      ${drops.map((d) => `<div class="reminder-pill" style="margin-top:8px">${d}</div>`).join("")}
+    `;
+    const btnRow = document.createElement("div");
+    btnRow.style.display = "flex";
+    btnRow.style.justifyContent = "center";
+    btnRow.style.gap = "12px";
+    btnRow.style.marginTop = "16px";
+
+    const backBtn = document.createElement("button");
+    backBtn.className = "pill-btn home-btn";
+    backBtn.textContent = "🏝️ 回到蛋仔岛";
+    backBtn.onclick = () => {
+      closeModal();
+      switchView("view-island");
+    };
+
+    const againBtn = document.createElement("button");
+    againBtn.className = "pill-btn anniv-btn";
+    againBtn.textContent = "🔄 再玩一次赚蛋币";
+    againBtn.onclick = () => {
+      closeModal();
+      startLevel(lvl.id);
+    };
+
+    btnRow.appendChild(backBtn);
+    btnRow.appendChild(againBtn);
+    box.appendChild(btnRow);
+    body.appendChild(box);
+  });
+}
+
+function renderPlay() {
+  if (currentView !== "view-play" || !activeRun) return;
+  const { stage, player: p, camX, lvl } = activeRun;
+  const W = playCanvas.width;
+  const H = playCanvas.height;
+
+  // 关卡主题背景
+  const g = pctx.createLinearGradient(0, 0, 0, H);
+  if (lvl.mode === "spooky-canyon" || lvl.mode === "spook-castle") {
+    g.addColorStop(0, "#2b193d");
+    g.addColorStop(1, "#4c2a70");
+  } else if (lvl.mode === "crystal-realm") {
+    g.addColorStop(0, "#240046");
+    g.addColorStop(1, "#5a189a");
+  } else if (lvl.mode === "supermarket") {
+    g.addColorStop(0, "#fff9db");
+    g.addColorStop(1, "#ffe8cc");
+  } else {
+    g.addColorStop(0, "#74c0fc");
+    g.addColorStop(1, "#e7f5ff");
+  }
+  pctx.fillStyle = g;
+  pctx.fillRect(0, 0, W, H);
+
+  pctx.save();
+  pctx.translate(-camX, 0);
+
+  // 骗人木牌绘制（第1关：我被牌子骗了）
+  if (stage.signPost) {
+    const sp = stage.signPost;
+    pctx.fillStyle = "#8d5524";
+    pctx.fillRect(sp.x, sp.y, 10, 58);
+    pctx.fillStyle = "#ffe8cc";
+    pctx.strokeStyle = "#8d5524";
+    pctx.lineWidth = 3;
+    pctx.fillRect(sp.x - 85, sp.y - 34, 185, 38);
+    pctx.strokeRect(sp.x - 85, sp.y - 34, 185, 38);
+    pctx.fillStyle = "#5c3c00";
+    pctx.font = "bold 13px Microsoft YaHei";
+    pctx.textAlign = "center";
+    pctx.fillText(sp.text, sp.x + 7, sp.y - 11);
+  }
+
+  // 绘制立体积木质感闯关平台（普通草地、摇晃木桥、碎裂粉色方块、蹦蹦床、加速带）
+  stage.platforms.forEach((plat) => {
+    if (plat.broken) return;
+    const py = plat.y + (plat.shakeOffset || 0);
+    if (plat.type === "solid") {
+      // 3D土层厚度 + 奶油圆角草坪顶盖
+      pctx.fillStyle = stage.isTruckMode ? "#343a40" : "#b35c1e";
+      pctx.beginPath();
+      pctx.roundRect(plat.x, py + 8, plat.w, plat.h - 8, [0, 0, 14, 14]);
+      pctx.fill();
+      pctx.fillStyle = stage.isTruckMode ? "#495057" : "#69db7c";
+      pctx.beginPath();
+      pctx.roundRect(plat.x, py, plat.w, 22, 10);
+      pctx.fill();
+      pctx.fillStyle = stage.isTruckMode ? "#ffd43b" : "#b2f2bb";
+      pctx.fillRect(plat.x + 8, py + 4, plat.w - 16, 5);
+    } else if (plat.type === "shaky") {
+      pctx.fillStyle = "#8d5524";
+      pctx.beginPath();
+      pctx.roundRect(plat.x, py + 5, plat.w, plat.h, 6);
+      pctx.fill();
+      pctx.fillStyle = "#e69946";
+      pctx.beginPath();
+      pctx.roundRect(plat.x, py, plat.w, plat.h - 4, 6);
+      pctx.fill();
+      pctx.fillStyle = "#fff";
+      pctx.font = "bold 11px Microsoft YaHei";
+      pctx.textAlign = "center";
+      pctx.fillText("晃悠木桥", plat.x + plat.w / 2, py + 12);
+    } else if (plat.type === "pinkBreak") {
+      // 小朋友指定：跳到粉色方块上面就会碎！（3D果冻糖块质感）
+      const shake = plat.timer ? (Math.random() - 0.5) * 6 : 0;
+      pctx.fillStyle = "#c2255c";
+      pctx.beginPath();
+      pctx.roundRect(plat.x + shake, py + 5, plat.w, plat.h, 8);
+      pctx.fill();
+      pctx.fillStyle = plat.timer > 10 ? "#ff4d6d" : "#ff85c0";
+      pctx.strokeStyle = "#ffffff";
+      pctx.lineWidth = 2;
+      pctx.beginPath();
+      pctx.roundRect(plat.x + shake, py, plat.w, plat.h - 2, 8);
+      pctx.fill();
+      pctx.stroke();
+      pctx.fillStyle = "#fff";
+      pctx.font = "bold 11px Microsoft YaHei";
+      pctx.textAlign = "center";
+      pctx.fillText(plat.timer ? "咔嚓要碎啦!" : "粉色碎裂砖", plat.x + plat.w / 2, py + 13);
+    } else if (plat.type === "trampoline") {
+      pctx.fillStyle = "#d9480f";
+      pctx.beginPath();
+      pctx.roundRect(plat.x, py + 8, plat.w, plat.h - 4, 14);
+      pctx.fill();
+      pctx.fillStyle = "#ff922b";
+      pctx.strokeStyle = "#ffe8cc";
+      pctx.lineWidth = 3;
+      pctx.beginPath();
+      pctx.roundRect(plat.x, py, plat.w, plat.h - 6, 14);
+      pctx.fill();
+      pctx.stroke();
+      pctx.fillStyle = "#fff4e6";
+      pctx.font = "bold 13px Microsoft YaHei";
+      pctx.textAlign = "center";
+      pctx.fillText("🧡 Q弹蹦蹦床（别怕，我会接住你！）", plat.x + plat.w / 2, py + 19);
+    } else if (plat.type === "boost") {
+      pctx.fillStyle = "#e67700";
+      pctx.beginPath();
+      pctx.roundRect(plat.x, py + 4, plat.w, plat.h, 8);
+      pctx.fill();
+      pctx.fillStyle = "#ffd43b";
+      pctx.beginPath();
+      pctx.roundRect(plat.x, py, plat.w, plat.h - 2, 8);
+      pctx.fill();
+      pctx.fillStyle = "#c92a2a";
+      pctx.font = "bold 13px sans-serif";
+      pctx.textAlign = "center";
+      pctx.fillText("⚡ 加速冲刺带 >>>", plat.x + plat.w / 2, py + 13);
+    } else {
+      pctx.fillStyle = "#1c7ed6";
+      pctx.beginPath();
+      pctx.roundRect(plat.x, py + 5, plat.w, plat.h, 9);
+      pctx.fill();
+      pctx.fillStyle = "#74c0fc";
+      pctx.strokeStyle = "#ffffff";
+      pctx.lineWidth = 2;
+      pctx.beginPath();
+      pctx.roundRect(plat.x, py, plat.w, plat.h - 2, 9);
+      pctx.fill();
+      pctx.stroke();
+    }
+  });
+
+  // 绘制墙壁（单人石墙、打不开的木板、低矮横梁）
+  stage.walls.forEach((w) => {
+    if (w.kind === "stoneSingle") {
+      pctx.fillStyle = "#868e96";
+      pctx.fillRect(w.x, w.y, w.w, w.h);
+      pctx.fillStyle = "#fff";
+      pctx.font = "bold 12px Microsoft YaHei";
+      pctx.textAlign = "center";
+      pctx.fillText("单人石墙", w.x + w.w / 2, w.y + 30);
+      pctx.fillText("(用穿墙术)", w.x + w.w / 2, w.y + 50);
+    } else if (w.kind === "woodPlank") {
+      pctx.fillStyle = "#a97142";
+      pctx.fillRect(w.x, w.y, w.w, w.h);
+      pctx.fillStyle = "#fff";
+      pctx.font = "bold 12px Microsoft YaHei";
+      pctx.textAlign = "center";
+      pctx.fillText("硬木板", w.x + w.w / 2, w.y + 40);
+    } else if (w.kind === "lowCeiling") {
+      pctx.fillStyle = "#5c7cfa";
+      pctx.fillRect(w.x, w.y, w.w, w.h);
+      pctx.fillStyle = "#fff";
+      pctx.font = "bold 12px Microsoft YaHei";
+      pctx.textAlign = "center";
+      pctx.fillText("⬇下滑/变小钻过", w.x + w.w / 2, w.y + w.h - 10);
+    }
+  });
+
+  // 绘制传送门
+  stage.portals.forEach((pt) => {
+    pctx.strokeStyle = "#ae3ec9";
+    pctx.fillStyle = "rgba(208, 191, 255, 0.85)";
+    pctx.lineWidth = 4;
+    pctx.beginPath();
+    pctx.arc(pt.x, pt.y, 28, 0, Math.PI * 2);
+    pctx.fill();
+    pctx.stroke();
+    pctx.fillStyle = "#3b2063";
+    pctx.font = "bold 12px Microsoft YaHei";
+    pctx.textAlign = "center";
+    pctx.fillText("🌀" + pt.label, pt.x, pt.y - 34);
+  });
+
+  // 绘制河水、剪刀、铅笔、纸人、果冻怪物、变异蛋、水晶之王
+  stage.hazards.forEach((hz) => {
+    if (hz.kind === "river") {
+      pctx.fillStyle = "rgba(34, 184, 207, 0.82)";
+      pctx.fillRect(hz.x, hz.y, hz.w, hz.h);
+      return;
+    }
+    pctx.textAlign = "center";
+    pctx.textBaseline = "middle";
+    const cx = hz.x + hz.w / 2;
+    const cy = hz.y + hz.h / 2;
+    const mapEmoji = {
+      scissors: "✂️",
+      pencil: "✏️",
+      spike: "🔺",
+      paperGhost: "👻",
+      jelly: "🍮",
+      mutantEgg: "👾",
+      bossCrystal: "💎"
+    };
+    pctx.font = hz.kind === "bossCrystal" || hz.kind === "paperGhost" ? "52px sans-serif" : "36px sans-serif";
+    pctx.fillText(mapEmoji[hz.kind] || "👾", cx, cy);
+    if (hz.maxHp && hz.maxHp > 1) {
+      pctx.fillStyle = "#ff6b6b";
+      pctx.font = "bold 13px Microsoft YaHei";
+      pctx.fillText(`${hz.kind === "bossCrystal" ? "水晶之王" : "恐怖纸人"} HP:${hz.hp}`, cx, hz.y - 12);
+    }
+  });
+
+  // 绘制拾取物
+  stage.pickups.forEach((pk) => {
+    if (pk.taken) return;
+    pctx.textAlign = "center";
+    pctx.textBaseline = "middle";
+    pctx.font = "28px sans-serif";
+    const icons = {
+      coin: "🪙",
+      learnWallPass: "👻",
+      creatorMagic: "🌟",
+      hiddenEgg: "🥚",
+      shrinkCandy: "🍬",
+      giantCandy: "🍭",
+      crystal: "🔮"
+    };
+    pctx.fillText(icons[pk.kind] || "🪙", pk.x, pk.y);
+    if (pk.kind !== "coin") {
+      pctx.font = "bold 12px Microsoft YaHei";
+      pctx.fillStyle = "#ffd43b";
+      const names = {
+        learnWallPass: "点我拿穿墙术",
+        creatorMagic: "玩创者魔法",
+        hiddenEgg: "藏起来的蛋仔",
+        shrinkCandy: "变小糖果",
+        giantCandy: "变大糖果",
+        crystal: "秘境紫水晶"
+      };
+      pctx.fillText(names[pk.kind] || "", pk.x, pk.y - 22);
+    }
+  });
+
+  // 魔法飞弹
+  activeRun.projectiles.forEach((proj) => {
+    pctx.font = "24px sans-serif";
+    pctx.fillText("✨", proj.x, proj.y);
+  });
+
+  // 对手卡车
+  if (stage.rivalTrucks) {
+    stage.rivalTrucks.forEach((rt) => {
+      pctx.font = "44px sans-serif";
+      pctx.fillText(rt.icon, rt.x, rt.y + 20);
+      pctx.font = "bold 12px Microsoft YaHei";
+      pctx.fillStyle = "#fff";
+      pctx.fillText(rt.name, rt.x, rt.y - 12);
+    });
+  }
+
+  // 每一个小关卡终点：黄色的、银色闪边的小纸条，上面写着【胜利】！
+  const goal = stage.goal;
+  const flutter = Math.sin(Date.now() * 0.008) * 4;
+  pctx.save();
+  pctx.fillStyle = "#ffd43b";   // 黄色底
+  pctx.strokeStyle = "#e9ecef"; // 银色闪亮边框
+  pctx.lineWidth = 5;
+  pctx.beginPath();
+  pctx.roundRect(goal.x + flutter, goal.y, goal.w, goal.h, 8);
+  pctx.fill();
+  pctx.stroke();
+  pctx.fillStyle = "#c92a2a";
+  pctx.font = "bold 20px Microsoft YaHei";
+  pctx.textAlign = "center";
+  pctx.fillText("胜", goal.x + goal.w / 2 + flutter, goal.y + 36);
+  pctx.fillText("利", goal.x + goal.w / 2 + flutter, goal.y + 66);
+  pctx.font = "12px Microsoft YaHei";
+  pctx.fillStyle = "#fff";
+  pctx.fillText("✨终点纸条", goal.x + goal.w / 2, goal.y - 12);
+  pctx.restore();
+
+  // 绘制主角与随行好朋友（魔鬼鱼飞毯特效 / 卡车造型 / 伙伴跟随）
+  const skin = getCurrentSkin();
+  const effR = p.r * p.scale * (p.sliding ? 0.65 : 1);
+
+  if (activeRun.activeSkill === "flyCarpet") {
+    pctx.fillStyle = "#339af0";
+    pctx.beginPath();
+    pctx.ellipse(p.x, p.y + effR + 4, 42, 10, 0, 0, Math.PI * 2);
+    pctx.fill();
+    pctx.font = "18px sans-serif";
+    pctx.fillText("🐟魔鬼鱼飞毯", p.x, p.y + effR + 20);
+  }
+
+  if (stage.isTruckMode) {
+    pctx.font = "50px sans-serif";
+    pctx.textAlign = "center";
+    pctx.fillText("🚚", p.x, p.y + 6);
+    drawEggCharacter(pctx, p.x, p.y - 18, 15, skin.color, skin.icon, "");
+  } else {
+    // 身后跟着好伙伴魔鬼鱼和铁头沙沙沙
+    drawEggCharacter(pctx, p.x - 44, p.y + 4, 15, "#4dabf7", "🐟", "");
+    drawEggCharacter(
+      pctx,
+      lvl.mode === "iron-wall" && !activeRun.tempWallPass ? 660 : p.x - 76,
+      lvl.mode === "iron-wall" && !activeRun.tempWallPass ? stage.groundY - 18 : p.y + 6,
+      15,
+      "#868e96",
+      "🪨",
+      ""
+    );
+    drawEggCharacter(pctx, p.x, p.y, effR, skin.color, skin.icon, "", Boolean(skin.wings), skin.canFlyFree ? "crown" : "");
+  }
+
+  pctx.restore();
+}
+
+// ======================= 主播的游戏二·第1关：快找爸爸的私房钱（6个地方，每处1蛋币） =======================
+function renderRoomHunt() {
+  const wrap = document.getElementById("room-scene");
+  wrap.innerHTML = "";
+  document.getElementById("stash-count").textContent = state.dadStashFound.length;
+
+  GAME_DATA.dadStashes.forEach((spot, idx) => {
+    const isFound = state.dadStashFound.includes(spot.id);
+    const card = document.createElement("div");
+    card.className = "room-spot-card" + (isFound ? " found" : "");
+    card.innerHTML = `
+      <div class="spot-emoji">${isFound ? "🪙" : spot.icon}</div>
+      <div class="spot-title">${idx + 1}. ${spot.name}</div>
+      <div class="spot-desc">${isFound ? "✅ 已找到这里的私房钱！（+1 蛋币）" : spot.desc}</div>
+    `;
+    card.onclick = () => {
+      if (isFound) return showToast("这里的私房钱已经找出来啦，看看其他角落吧！");
+      state.dadStashFound.push(spot.id);
+      state.coins += 1; // 严格按小朋友设定：每找到一个得 1 个蛋币！
+      playSfx("coin");
+      updateHUD();
+      renderRoomHunt();
+      showToast(`🎉 在【${spot.name}】找到了爸爸藏的私房钱！获得 +1 蛋币！`);
+
+      if (state.dadStashFound.length === GAME_DATA.dadStashes.length) {
+        state.clearedLevels["h2-1"] = true;
+        playSfx("win");
+        openModal("🧾 摸到【胜利】小纸条 · 6处私房钱全部找齐啦！", (body) => {
+          body.innerHTML = `
+            <div style="text-align:center">
+              <div style="font-size:52px">🥳🪙🧾</div>
+              <h3>可口可乐蛋、魔鬼鱼和铁头沙沙沙找齐了全部 6 处私房钱！</h3>
+              <p style="margin:10px 0;color:#5c6278">温馨小贴士：这只是游戏里的趣味玩法，现实生活里我们尊重家人隐私，不翻家人的抽屉和东西哦！</p>
+            </div>
+          `;
+          const resetBtn = document.createElement("button");
+          resetBtn.className = "pill-btn anniv-btn";
+          resetBtn.style.alignSelf = "center";
+          resetBtn.textContent = "🔄 重新把私房钱藏起来再玩一次";
+          resetBtn.onclick = () => {
+            state.dadStashFound = [];
+            updateHUD();
+            closeModal();
+            renderRoomHunt();
+          };
+          body.appendChild(resetBtn);
+        });
+      }
+    };
+    wrap.appendChild(card);
+  });
+}
+
+// ======================= 八、找一找游戏：找考拉赢贝壳大奖（1贝壳=1000蛋币！） =======================
+const koalaCanvas = document.getElementById("koala-canvas");
+const kctx = koalaCanvas.getContext("2d");
+
+let koalaGame = {
+  stageIdx: 0,
+  koalas: [],
+  foundCount: 0
+};
+
+function initKoalaView(stageIdx = koalaGame.stageIdx) {
+  koalaGame.stageIdx = stageIdx;
+  const stg = GAME_DATA.koalaStages[stageIdx];
+  document.getElementById("koala-scene-title").innerHTML =
+    `${stg.name}（已找 <span id="koala-found">0</span> / <span id="koala-total">${stg.count}</span> 只 · 奖励 ${stg.shells} 颗贝壳）`;
+  document.getElementById("koala-tip").textContent =
+    `场景特色：${stg.theme} —— 点击画面里藏着的小考拉！集齐 ${stg.count} 只立得 ${stg.shells} 颗贝壳（=${stg.shells * 1000} 蛋币）！`;
+
+  // 渲染5大场景切换按钮
+  const tabs = document.getElementById("koala-tabs");
+  tabs.innerHTML = "";
+  GAME_DATA.koalaStages.forEach((s, idx) => {
+    const b = document.createElement("button");
+    b.className = "koala-tab" + (idx === stageIdx ? " active" : "");
+    b.textContent = `${s.name}(${s.count}只→${s.shells}🐚)`;
+    b.onclick = () => initKoalaView(idx);
+    tabs.appendChild(b);
+  });
+
+  // 生成精简但深藏的考拉坐标（每只考拉都有大树丛/云朵/珊瑚/树屋遮挡物盖在前面，只露半张小脸或耳朵，超有寻宝感！）
+  koalaGame.foundCount = 0;
+  koalaGame.koalas = [];
+  const W = koalaCanvas.width;
+  const H = koalaCanvas.height;
+  const coverMap = {
+    forest: ["🌳", "🌿", "🏠", "🪷", "🌲", "🌺"],
+    park: ["🎠", "🎪", "🎈", "🍿", "🎡", "🧸"],
+    ocean: ["🪸", "🐚", "⚓", "🫧", "🐙", "🌿"],
+    cloud: ["☁️", "🏰", "🌈", "🦄", "🎀", "⭐"],
+    space: ["🪐", "🛸", "🚀", "🌑", "☄️", "🛰️"]
+  };
+  const covers = coverMap[stg.id] || ["🌳"];
+
+  for (let i = 0; i < stg.count; i++) {
+    const isGreenHat = i === 0; // 第一只永远是那只戴绿帽子的调皮考拉！
+    const kx = isGreenHat && stageIdx === 0 ? 875 : 75 + ((i * 197 + Math.random() * 90) % (W - 150));
+    const ky = isGreenHat && stageIdx === 0 ? 132 : 70 + ((i * 139 + Math.random() * 80) % (H - 140));
+    koalaGame.koalas.push({
+      x: kx,
+      y: ky,
+      r: 17,
+      greenHat: isGreenHat,
+      coverEmoji: covers[i % covers.length],
+      peekDir: i % 2 === 0 ? 1 : -1,
+      found: false
+    });
+  }
+  drawKoalaScene();
+}
+
+function drawKoalaScene() {
+  const stg = GAME_DATA.koalaStages[koalaGame.stageIdx];
+  const W = koalaCanvas.width;
+  const H = koalaCanvas.height;
+
+  const grad = kctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, stg.bgTop);
+  grad.addColorStop(1, stg.bgBot);
+  kctx.fillStyle = grad;
+  kctx.fillRect(0, 0, W, H);
+
+  // 场景丰富远景装饰（桉树林、小池塘、彩色树屋 / 游乐园 / 海底珊瑚 / 云上城堡 / 宇宙星球）
+  kctx.save();
+  if (stg.id === "forest") {
+    kctx.fillStyle = "#74c69d";
+    kctx.fillRect(0, 320, W, H - 320);
+    // 小池塘
+    kctx.fillStyle = "#4dabf7";
+    kctx.strokeStyle = "#a5f3fc";
+    kctx.lineWidth = 4;
+    kctx.beginPath();
+    kctx.ellipse(290, 420, 155, 58, 0, 0, Math.PI * 2);
+    kctx.fill();
+    kctx.stroke();
+    // 茂密桉树林
+    [120, 340, 520, 700, 920].forEach((tx) => {
+      kctx.fillStyle = "#7f4f24";
+      kctx.fillRect(tx - 16, 150, 32, 240);
+      kctx.fillStyle = "#40916c";
+      kctx.beginPath();
+      kctx.arc(tx, 145, 76, 0, Math.PI * 2);
+      kctx.fill();
+    });
+    // 彩色立体树屋
+    kctx.fillStyle = "#ff6b9d";
+    kctx.strokeStyle = "#ffffff";
+    kctx.lineWidth = 3;
+    kctx.beginPath();
+    kctx.roundRect(815, 92, 118, 88, 12);
+    kctx.fill();
+    kctx.stroke();
+    kctx.fillStyle = "#ffd43b";
+    kctx.beginPath();
+    kctx.moveTo(798, 95);
+    kctx.lineTo(874, 38);
+    kctx.lineTo(950, 95);
+    kctx.fill();
+    kctx.fillStyle = "#fff";
+    kctx.font = "bold 12px Microsoft YaHei";
+    kctx.fillText("🏠彩色树屋", 842, 168);
+  } else {
+    const decoMap = {
+      park: ["🎠", "🎡", "🍦", "🎈", "🎪", "🍭"],
+      ocean: ["🪸", "🐠", "🐙", "🫧", "⚓", "🐚"],
+      cloud: ["🏰", "🌈", "☁️", "🦄", "⭐", "🎠"],
+      space: ["🪐", "🚀", "🛸", "🌕", "✨", "☄️"]
+    };
+    const decos = decoMap[stg.id] || ["🌳"];
+    kctx.font = "50px sans-serif";
+    for (let i = 0; i < 24; i++) {
+      const dx = ((i * 163) % (W - 80)) + 40;
+      const dy = ((i * 119) % (H - 80)) + 50;
+      kctx.globalAlpha = 0.65;
+      kctx.fillText(decos[i % decos.length], dx, dy);
+    }
+  }
+  kctx.restore();
+
+  // 绘制深藏在掩体后面的小考拉！（没找到时：考拉躲在树丛/珊瑚/云朵后面只探出一点点小耳朵；找到后：欢快跳出来亮金圈！）
+  koalaGame.koalas.forEach((k) => {
+    kctx.save();
+    kctx.textAlign = "center";
+    kctx.textBaseline = "middle";
+
+    if (!k.found) {
+      // 先画半透明缩小的深藏考拉探头
+      kctx.globalAlpha = 0.68;
+      kctx.font = "21px sans-serif";
+      kctx.fillText("🐨", k.x + k.peekDir * 13, k.y - 8);
+      if (k.greenHat) {
+        kctx.fillStyle = "#2f9e44";
+        kctx.beginPath();
+        kctx.arc(k.x + k.peekDir * 13, k.y - 20, 5.5, 0, Math.PI * 2);
+        kctx.fill();
+      }
+      // 再把大大的前景遮蔽物盖在考拉身前，实现真正的“藏得很深”！
+      kctx.globalAlpha = 0.96;
+      kctx.font = "44px sans-serif";
+      kctx.fillText(k.coverEmoji, k.x - k.peekDir * 4, k.y + 4);
+    } else {
+      // 找到后跳到最前面欢呼！
+      kctx.globalAlpha = 1;
+      kctx.fillStyle = "rgba(255, 212, 59, 0.32)";
+      kctx.beginPath();
+      kctx.arc(k.x, k.y, 26, 0, Math.PI * 2);
+      kctx.fill();
+      kctx.font = "30px sans-serif";
+      kctx.fillText("🐨", k.x, k.y);
+      if (k.greenHat) {
+        kctx.font = "18px sans-serif";
+        kctx.fillText("🧢", k.x, k.y - 18);
+      }
+      kctx.strokeStyle = "#ffd43b";
+      kctx.lineWidth = 3;
+      kctx.beginPath();
+      kctx.arc(k.x, k.y, 24, 0, Math.PI * 2);
+      kctx.stroke();
+    }
+    kctx.restore();
+  });
+}
+
+bindCanvasTap(koalaCanvas, (sx, sy) => {
+  const stg = GAME_DATA.koalaStages[koalaGame.stageIdx];
+  for (const k of koalaGame.koalas) {
+    if (!k.found && Math.hypot(sx - k.x, sy - k.y) <= k.r + 18) {
+      k.found = true;
+      koalaGame.foundCount++;
+      document.getElementById("koala-found").textContent = koalaGame.foundCount;
+      playSfx("coin");
+      if (k.greenHat) {
+        state.coins += 10;
+        showToast("🧢 哈哈！找到了那只戴绿帽子的调皮考拉！额外奖励 10 蛋币！");
+        updateHUD();
+      }
+      drawKoalaScene();
+
+      if (koalaGame.foundCount === stg.count) {
+        state.shells += stg.shells;
+        state.koalaCleared[stg.id] = true;
+        playSfx("win");
+        updateHUD();
+        openModal("🐚 太厉害啦！考拉全部找齐 · 赢得贝壳大奖！", (body) => {
+          body.innerHTML = `
+            <div style="text-align:center">
+              <div style="font-size:56px">🐨🐚🎉</div>
+              <h3>成功找齐《${stg.name}》全部 ${stg.count} 只考拉！</h3>
+              <p style="font-size:17px;color:#0b7285;font-weight:800;margin:10px 0">获得贝壳大奖：+${stg.shells} 颗贝壳（可随时在顶部点击贝壳兑换 ${stg.shells * 1000} 蛋币，直接买少女仙女蝴蝶装！）</p>
+            </div>
+          `;
+        });
+      }
+      return;
+    }
+  }
+});
+
+// ======================= 新增专属页面：【我的皮肤 · 3D蛋仔专属换装衣橱】 =======================
+const wardrobeCanvas = document.getElementById("wardrobe-canvas");
+const wctx = wardrobeCanvas.getContext("2d");
+let currentWardrobeTab = "owned";
+let previewSkinId = null;
+
+function renderWardrobe() {
+  const skin = GAME_DATA.skins.find((s) => s.id === (previewSkinId || state.equippedSkin)) || getCurrentSkin();
+  document.getElementById("wardrobe-owned-count").textContent = state.ownedSkins.length;
+  document.getElementById("wardrobe-total-count").textContent = GAME_DATA.skins.length;
+  document.getElementById("wardrobe-curr-name").textContent = `${skin.icon} ${skin.name}`;
+  document.getElementById("wardrobe-curr-desc").textContent = skin.desc;
+  document.getElementById("wardrobe-amy-sync").textContent = `🐾 农场艾米同步高级外衣：${skin.amyOutfit}`;
+
+  document.querySelectorAll("#wardrobe-tabs .filter-tab").forEach((b) => {
+    b.classList.toggle("active", b.dataset.wtab === currentWardrobeTab);
+  });
+
+  const grid = document.getElementById("wardrobe-grid");
+  grid.innerHTML = "";
+
+  const list = GAME_DATA.skins.filter((s) => {
+    if (currentWardrobeTab === "owned") return state.ownedSkins.includes(s.id);
+    if (currentWardrobeTab === "cute") return s.cat === "cute" || s.tier <= 2;
+    if (currentWardrobeTab === "hero") return s.cat === "hero" || s.canFlyFree || Boolean(s.bundleId) || s.tier >= 4;
+    if (currentWardrobeTab === "blind") return s.shop === "blind";
+    return true;
+  });
+
+  list.forEach((s) => {
+    const owned = state.ownedSkins.includes(s.id);
+    const wearing = state.equippedSkin === s.id;
+    const tile = document.createElement("div");
+    tile.className = "skin-tile" + (wearing ? " wearing" : "") + (!owned ? " locked-skin" : "");
+    tile.innerHTML = `
+      <div style="width:48px;height:48px;border-radius:50%;background:${s.color};border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,0.15);display:flex;align-items:center;justify-content:center;font-size:24px">${s.icon}</div>
+      <div style="font-size:13px;font-weight:800">${s.name}</div>
+      <div style="font-size:11px;color:#5c6278">${wearing ? "✨ 穿戴中" : owned ? "✅ 已拥有·点我换装" : s.shop === "blind" ? "🎰 盲盒抽取" : `🪙 ${s.price} 蛋币解锁`}</div>
+    `;
+    tile.onclick = () => {
+      previewSkinId = s.id;
+      if (owned) {
+        state.equippedSkin = s.id;
+        playSfx("pop");
+        showToast(`👗 已换上专属皮肤【${s.name}】！艾米也换上同款啦！`);
+        updateHUD();
+        renderWardrobe();
+      } else if (s.shop === "blind") {
+        showToast("🎰 这款是盲盒典藏皮肤，点上方【去抽盲盒】就能抽出来哦！");
+        renderWardrobe();
+      } else {
+        if (state.coins < s.price) {
+          showToast(`试穿预览【${s.name}】中！还差 ${s.price - state.coins} 蛋币解锁（点上方 +500币 即可购买）！`);
+          renderWardrobe();
+          return;
+        }
+        state.coins -= s.price;
+        state.ownedSkins.push(s.id);
+        state.equippedSkin = s.id;
+        playSfx("win");
+        showToast(`🎉 成功解锁并穿上新皮肤【${s.name}】！`);
+        updateHUD();
+        renderWardrobe();
+      }
+    };
+    grid.appendChild(tile);
+  });
+}
+
+function renderWardrobeCanvas() {
+  if (currentView !== "view-wardrobe") return;
+  const W = wardrobeCanvas.width;
+  const H = wardrobeCanvas.height;
+  const t = Date.now() * 0.003;
+  wctx.clearRect(0, 0, W, H);
+
+  // 原版蛋仔换装间星光聚光灯背景 + 立体圆形展台底座
+  const bgG = wctx.createRadialGradient(W / 2, H * 0.42, 15, W / 2, H * 0.5, 175);
+  bgG.addColorStop(0, "rgba(255,255,255,0.95)");
+  bgG.addColorStop(0.6, "rgba(255, 214, 231, 0.55)");
+  bgG.addColorStop(1, "rgba(229, 219, 255, 0)");
+  wctx.fillStyle = bgG;
+  wctx.fillRect(0, 0, W, H);
+
+  // 3D旋转霓虹底座圆盘
+  wctx.fillStyle = "#d0bfff";
+  wctx.beginPath();
+  wctx.ellipse(W / 2, 246, 108, 28, 0, 0, Math.PI * 2);
+  wctx.fill();
+  wctx.fillStyle = "#fff0f6";
+  wctx.strokeStyle = "#ffd43b";
+  wctx.lineWidth = 4;
+  wctx.beginPath();
+  wctx.ellipse(W / 2, 238, 100, 24, 0, 0, Math.PI * 2);
+  wctx.fill();
+  wctx.stroke();
+
+  const skin = GAME_DATA.skins.find((s) => s.id === (previewSkinId || state.equippedSkin)) || getCurrentSkin();
+  // 放大版高光3D立体蛋仔模特！
+  drawEggCharacter(
+    wctx,
+    W / 2 - 22,
+    152,
+    58,
+    skin.color,
+    skin.icon,
+    "",
+    Boolean(skin.wings),
+    skin.canFlyFree ? "crown" : ""
+  );
+
+  // 旁边站着穿同款高级衣服的猫咪助手艾米！
+  wctx.save();
+  const amyY = 186 + Math.sin(t * 2) * 4;
+  wctx.fillStyle = "rgba(0,0,0,0.14)";
+  wctx.beginPath();
+  wctx.ellipse(W / 2 + 72, 232, 24, 8, 0, 0, Math.PI * 2);
+  wctx.fill();
+  wctx.fillStyle = "#ffffff";
+  wctx.strokeStyle = skin.color;
+  wctx.lineWidth = 3;
+  wctx.beginPath();
+  wctx.arc(W / 2 + 72, amyY, 24, 0, Math.PI * 2);
+  wctx.fill();
+  wctx.stroke();
+  wctx.font = "28px sans-serif";
+  wctx.textAlign = "center";
+  wctx.textBaseline = "middle";
+  wctx.fillText(skin.amyIcon || "🐱", W / 2 + 72, amyY + 1);
+  wctx.font = "bold 11px Microsoft YaHei";
+  wctx.fillStyle = "#a61e4d";
+  wctx.fillText("助手艾米", W / 2 + 72, 245);
+  wctx.restore();
+}
+
+document.querySelectorAll("#wardrobe-tabs .filter-tab").forEach((btn) => {
+  btn.onclick = () => {
+    currentWardrobeTab = btn.dataset.wtab;
+    previewSkinId = null;
+    renderWardrobe();
+  };
+});
+document.getElementById("btn-wardrobe").onclick = () => { previewSkinId = null; switchView("view-wardrobe"); };
+document.getElementById("btn-park-top").onclick = () => openLevelMenu("park");
+document.getElementById("btn-wardrobe-to-shop").onclick = () => openSkinShop();
+document.getElementById("btn-wardrobe-to-blind").onclick = () => openBlindBoxShop();
+
+// ======================= 蛋仔农场：真实摇曳青草地、农舍别墅、风车谷仓、9宫格农田与艾米 =======================
+const farmCanvas = document.getElementById("farm-canvas");
+const fctx = farmCanvas.getContext("2d");
+
+function renderFarmPanorama() {
+  if (currentView !== "view-farm") return;
+  const W = farmCanvas.width;
+  const H = farmCanvas.height;
+  const t = Date.now() * 0.0025;
+
+  // 1. 晴朗田园蓝天与远山草坡
+  const sky = fctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#74c0fc");
+  sky.addColorStop(0.52, "#d8f5a2");
+  sky.addColorStop(1, "#69db7c");
+  fctx.fillStyle = sky;
+  fctx.fillRect(0, 0, W, H);
+
+  // 远景起伏翠绿草丘
+  fctx.fillStyle = "#8ce99a";
+  fctx.beginPath();
+  fctx.ellipse(260, 155, 340, 75, 0, Math.PI, Math.PI * 2);
+  fctx.ellipse(820, 160, 360, 82, 0, Math.PI, Math.PI * 2);
+  fctx.fill();
+
+  // 主草甸
+  const meadow = fctx.createLinearGradient(0, 125, 0, H);
+  meadow.addColorStop(0, "#69db7c");
+  meadow.addColorStop(1, "#37b24d");
+  fctx.fillStyle = meadow;
+  fctx.fillRect(0, 130, W, H - 130);
+
+  // 白色田园木栅栏一排
+  fctx.fillStyle = "#fff9db";
+  fctx.strokeStyle = "#d9822b";
+  fctx.lineWidth = 1.5;
+  for (let fx = 20; fx < W - 20; fx += 34) {
+    fctx.fillRect(fx, 114, 10, 28);
+    fctx.strokeRect(fx, 114, 10, 28);
+  }
+  fctx.fillRect(15, 122, W - 30, 6);
+
+  // 2. 左侧：精致双层红顶蛋仔农舍小别墅（带烟囱炊烟、阁楼圆窗、温暖木门与小花坛！）
+  const hx = 185, hy = 138;
+  // 炊烟泡泡
+  for (let i = 0; i < 3; i++) {
+    const py = hy - 78 - ((t * 18 + i * 16) % 42);
+    fctx.fillStyle = "rgba(255,255,255,0.65)";
+    fctx.beginPath();
+    fctx.arc(hx + 38 + Math.sin(t + i) * 5, py, 7 + i * 2, 0, Math.PI * 2);
+    fctx.fill();
+  }
+  // 砖红烟囱
+  fctx.fillStyle = "#c92a2a";
+  fctx.fillRect(hx + 30, hy - 78, 16, 32);
+  // 奶油木墙体
+  fctx.fillStyle = "#fff4e6";
+  fctx.strokeStyle = "#d9822b";
+  fctx.lineWidth = 3;
+  fctx.beginPath();
+  fctx.roundRect(hx - 68, hy - 42, 136, 78, 10);
+  fctx.fill();
+  fctx.stroke();
+  // 立体红瓦斜屋顶
+  fctx.fillStyle = "#ff6b6b";
+  fctx.strokeStyle = "#ffffff";
+  fctx.lineWidth = 3;
+  fctx.beginPath();
+  fctx.moveTo(hx - 82, hy - 36);
+  fctx.lineTo(hx, hy - 92);
+  fctx.lineTo(hx + 82, hy - 36);
+  fctx.closePath();
+  fctx.fill();
+  fctx.stroke();
+  // 农舍木门与亮灯格子窗
+  fctx.fillStyle = "#a97142";
+  fctx.beginPath();
+  fctx.roundRect(hx - 15, hy - 6, 30, 42, [12, 12, 0, 0]);
+  fctx.fill();
+  fctx.fillStyle = "#ffe066";
+  fctx.fillRect(hx - 50, hy - 22, 24, 22);
+  fctx.fillRect(hx + 26, hy - 22, 24, 22);
+  fctx.font = "bold 12px Microsoft YaHei";
+  fctx.fillStyle = "#5c3c00";
+  fctx.textAlign = "center";
+  fctx.fillText("🏡 蛋仔温馨农舍", hx, hy + 52);
+
+  // 3. 中间偏右：旋转大风车谷仓小屋 + 苹果果树林
+  const wx = 835, wy = 136;
+  fctx.fillStyle = "#ffd8a8";
+  fctx.strokeStyle = "#e67700";
+  fctx.lineWidth = 3;
+  fctx.beginPath();
+  fctx.roundRect(wx - 36, wy - 56, 72, 90, 12);
+  fctx.fill();
+  fctx.stroke();
+  fctx.fillStyle = "#f76707";
+  fctx.beginPath();
+  fctx.arc(wx, wy - 56, 38, Math.PI, Math.PI * 2);
+  fctx.fill();
+  // 旋转风车四叶帆
+  fctx.save();
+  fctx.translate(wx, wy - 48);
+  fctx.rotate(t * 0.8);
+  for (let i = 0; i < 4; i++) {
+    fctx.rotate(Math.PI / 2);
+    fctx.fillStyle = "#ffffff";
+    fctx.strokeStyle = "#f08c00";
+    fctx.lineWidth = 2;
+    fctx.fillRect(-6, -54, 12, 48);
+    fctx.strokeRect(-6, -54, 12, 48);
+  }
+  fctx.restore();
+  fctx.font = "bold 12px Microsoft YaHei";
+  fctx.fillStyle = "#5c3c00";
+  fctx.textAlign = "center";
+  fctx.fillText("🌾 风车大谷仓", wx, wy + 50);
+
+  // 挂满红苹果的果树
+  [345, 690, 965].forEach((tx) => {
+    fctx.fillStyle = "#7f4f24";
+    fctx.fillRect(tx - 6, 112, 12, 34);
+    fctx.fillStyle = "#2b8a3e";
+    fctx.beginPath();
+    fctx.arc(tx, 98, 28, 0, Math.PI * 2);
+    fctx.fill();
+    fctx.font = "13px sans-serif";
+    fctx.fillText("🍎", tx - 10, 95);
+    fctx.fillText("🍎", tx + 11, 102);
+  });
+
+  // 4. 随风摆动的真实一簇簇青草叶与小野花！（回应小朋友“要有真实的草和房子”！）
+  for (let gx = 28; gx < W - 20; gx += 26) {
+    const gy = 162 + ((gx * 37) % 58);
+    const sway = Math.sin(t * 2 + gx * 0.05) * 4;
+    fctx.strokeStyle = "#2b8a3e";
+    fctx.lineWidth = 2.2;
+    fctx.beginPath();
+    fctx.moveTo(gx, gy);
+    fctx.quadraticCurveTo(gx - 4 + sway, gy - 10, gx - 6 + sway, gy - 16);
+    fctx.moveTo(gx, gy);
+    fctx.quadraticCurveTo(gx + 2 + sway, gy - 12, gx + 5 + sway, gy - 18);
+    fctx.stroke();
+    if (gx % 78 === 0) {
+      fctx.font = "13px sans-serif";
+      fctx.fillText(gx % 156 === 0 ? "🌼" : "🌷", gx + sway, gy - 16);
+    }
+  }
+
+  // 5. 农舍门前草地上散步的3D立体主角蛋仔 & 猫咪助手艾米！
+  const skin = getCurrentSkin();
+  const walkX = 500 + (riverToggle ? 95 : 0) + Math.sin(t) * 28;
+  drawEggCharacter(fctx, walkX, 168, 22, skin.color, skin.icon, skin.name, Boolean(skin.wings), skin.canFlyFree ? "crown" : "");
+  fctx.font = "28px sans-serif";
+  fctx.fillText(skin.amyIcon || "🐱", walkX + 46, 175 + Math.abs(Math.sin(t * 3)) * -5);
+  fctx.font = "bold 11px Microsoft YaHei";
+  fctx.fillStyle = "#fff";
+  fctx.fillText("🐾艾米", walkX + 46, 198);
+}
+
+function getAmyPowerLevel() {
+  const skin = getCurrentSkin();
+  const pkgCount = GAME_DATA.skillPackages.filter((p) => p.skills.every((k) => hasSkill(k))).length;
+  return Math.max(1, pkgCount + (skin.tier >= 4 ? 3 : skin.tier >= 2 ? 1 : 0));
+}
+
+function renderFarm() {
+  const skin = getCurrentSkin();
+  const amyLv = getAmyPowerLevel();
+
+  document.getElementById("amy-cat-icon").textContent = skin.amyIcon || "🐱";
+  document.getElementById("amy-outfit-name").textContent = `艾米同款：${skin.amyOutfit}`;
+  document.getElementById("amy-mood").textContent = state.farm.amyMood;
+  document.getElementById("amy-power").textContent = `Lv.${amyLv} (一次照料${Math.min(9, amyLv + 2)}块地)`;
+
+  // 种子列表（按蛋币数量解锁更多食物！）
+  const seedList = document.getElementById("seed-list");
+  seedList.innerHTML = "";
+  GAME_DATA.crops.forEach((c) => {
+    const unlocked = state.coins >= c.unlockCoins || state.farm.selectedSeed === c.id;
+    const btn = document.createElement("button");
+    btn.className = "seed-btn" + (state.farm.selectedSeed === c.id ? " selected" : "") + (!unlocked ? " locked" : "");
+    btn.innerHTML = `
+      <div><strong>${c.icon} ${c.name}</strong></div>
+      <div>${unlocked ? `种:${c.cost}币 → 收:${c.reward}币` : `🔒需${c.unlockCoins}蛋币解锁`}</div>
+    `;
+    btn.onclick = () => {
+      if (!unlocked) return showToast(`存够 ${c.unlockCoins} 蛋币就能解锁【${c.name}】啦！`);
+      state.farm.selectedSeed = c.id;
+      state.farm.tool = "plant";
+      playSfx("pop");
+      renderFarm();
+    };
+    seedList.appendChild(btn);
+  });
+
+  // 工具高亮
+  document.querySelectorAll(".tool-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.farmtool === state.farm.tool);
+  });
+
+  // 6块农田渲染
+  const plotsEl = document.getElementById("farm-plots");
+  plotsEl.innerHTML = "";
+  state.farm.plots.forEach((plot, idx) => {
+    const cell = document.createElement("div");
+    cell.className = "plot-cell" + (plot.watered ? " watered" : "");
+    if (!plot.cropId) {
+      cell.innerHTML = `<div class="plot-emoji">🟫</div><div class="plot-label">空农田 #${idx + 1}（点我播种）</div>`;
+    } else {
+      const crop = GAME_DATA.crops.find((c) => c.id === plot.cropId) || GAME_DATA.crops[0];
+      if (plot.stage === 1) {
+        cell.innerHTML = `<div class="plot-emoji">🌱</div><div class="plot-label">${crop.name}幼苗（快拿水壶浇水！）</div>`;
+      } else {
+        cell.innerHTML = `<div class="plot-emoji">${crop.icon}✨</div><div class="plot-label">${crop.name}已成熟！（点我收获+${crop.reward}币）</div>`;
+      }
+    }
+
+    cell.onclick = () => handlePlotClick(idx);
+    plotsEl.appendChild(cell);
+  });
+
+  // 小河边散步角色外观同步
+  document.getElementById("river-anim-actor").textContent = `${skin.icon} 💞 ${skin.amyIcon || "🐱"}`;
+  saveState();
+}
+
+function handlePlotClick(idx) {
+  const plot = state.farm.plots[idx];
+  const tool = state.farm.tool;
+
+  // 智能顺手操作：空地直接种、幼苗浇水催熟、成熟直接收！
+  if (!plot.cropId || tool === "plant" && !plot.cropId) {
+    const crop = GAME_DATA.crops.find((c) => c.id === state.farm.selectedSeed) || GAME_DATA.crops[0];
+    if (state.coins < crop.cost) return showToast(`买种子差一点点，需要 ${crop.cost} 蛋币！`);
+    state.coins -= crop.cost;
+    plot.cropId = crop.id;
+    plot.stage = 1;
+    plot.watered = false;
+    playSfx("pop");
+    document.getElementById("grandpa-msg").textContent = `“种下了${crop.name}！快切换【水壶浇水】或者直接再点一下给它浇水吧！”`;
+  } else if (plot.stage === 1) {
+    plot.watered = true;
+    plot.stage = 2;
+    playSfx("jump");
+    document.getElementById("grandpa-msg").textContent = "“哗啦啦——水壶浇完水，庄稼一下子长熟啦！快收获换蛋币吧！”";
+  } else if (plot.stage === 2) {
+    const crop = GAME_DATA.crops.find((c) => c.id === plot.cropId) || GAME_DATA.crops[0];
+    const moodBonus = state.farm.amyMood >= 120 ? 3 : 0;
+    state.coins += crop.reward + moodBonus;
+    plot.cropId = null;
+    plot.stage = 0;
+    plot.watered = false;
+    playSfx("coin");
+    showToast(`🧺 大丰收！收获【${crop.name}】卖得 +${crop.reward + moodBonus} 蛋币！`);
+  }
+  updateHUD();
+  renderFarm();
+}
+
+// ======================= 全局按钮与键盘触屏事件绑定 =======================
+document.getElementById("btn-home").onclick = () => switchView("view-island");
+document.getElementById("hud-avatar-btn").onclick = () => { previewSkinId = null; switchView("view-wardrobe"); };
+document.getElementById("btn-manuals").onclick = () => openManualsModal();
+document.getElementById("btn-anniversary").onclick = () => openAnniversaryModal();
+document.getElementById("btn-farm").onclick = () => switchView("view-farm");
+document.getElementById("modal-close").onclick = () => closeModal();
+document.getElementById("modal-overlay").addEventListener("click", (e) => {
+  if (e.target.id === "modal-overlay") closeModal();
+});
+
+// 随时自由加蛋币按钮（点一下立刻加500蛋币！）
+document.getElementById("btn-add-coins").onclick = () => {
+  state.coins += 500;
+  playSfx("coin");
+  updateHUD();
+  if (currentView === "view-farm") renderFarm();
+  showToast("🪙 叮咚！已为你加上 +500 枚蛋币，尽情买新衣服和本领吧！");
+};
+
+// 1个贝壳 = 1000个蛋币兑换！
+document.getElementById("btn-exchange-shell").onclick = () => {
+  if (state.shells <= 0) {
+    return showToast("🐚 目前还没有贝壳哦！去玩【找考拉】赢贝壳大奖，1个贝壳能换1000个蛋币！");
+  }
+  state.shells -= 1;
+  state.coins += 1000;
+  playSfx("win");
+  updateHUD();
+  showToast("🐚✨ 成功将 1 颗贝壳兑换成 1000 枚蛋币！可以去买少女仙女蝴蝶装啦！");
+};
+
+document.querySelectorAll(".btn-back-island").forEach((b) => {
+  b.onclick = () => switchView("view-island");
+});
+document.getElementById("btn-quit-level").onclick = () => {
+  activeRun = null;
+  switchView("view-island");
+};
+
+// 蛋仔岛底部快捷卡片
+document.querySelectorAll(".dock-card").forEach((btn) => {
+  btn.onclick = () => {
+    const openTarget = btn.dataset.open;
+    const playTarget = btn.dataset.play;
+    if (openTarget === "view-wardrobe") { previewSkinId = null; switchView("view-wardrobe"); }
+    else if (openTarget === "shop-skin") openSkinShop();
+    else if (openTarget === "shop-blind") openBlindBoxShop();
+    else if (openTarget === "shop-skill") openSkillShop();
+    else if (openTarget === "shop-tmall") openTmallShop();
+    else if (openTarget === "menu-host") openLevelMenu("host");
+    else if (openTarget === "menu-park") openLevelMenu("park");
+    else if (openTarget === "menu-party") openLevelMenu("party");
+    else if (openTarget === "view-koala") switchView("view-koala");
+    else if (playTarget) startLevel(playTarget);
+  };
+});
+
+// 农场按钮：带艾米去河里面转转 & 艾米一键帮忙种田
+document.querySelectorAll(".tool-btn").forEach((btn) => {
+  btn.onclick = () => {
+    state.farm.tool = btn.dataset.farmtool;
+    renderFarm();
+  };
+});
+
+let riverToggle = false;
+document.getElementById("btn-amy-river").onclick = () => {
+  riverToggle = !riverToggle;
+  state.farm.amyMood = Math.min(200, state.farm.amyMood + 20);
+  const actor = document.getElementById("river-anim-actor");
+  actor.style.transform = riverToggle ? "translateX(240px)" : "translateX(0px)";
+  playSfx("win");
+  showToast("🌊 你带着猫咪艾米在小河边散步踩水！艾米好开心（心情+20，收获作物额外加蛋币）！");
+  renderFarm();
+};
+
+document.getElementById("btn-amy-auto").onclick = () => {
+  const amyLv = getAmyPowerLevel();
+  const maxHelp = Math.min(9, amyLv + 2);
+  const crop = GAME_DATA.crops.find((c) => c.id === state.farm.selectedSeed) || GAME_DATA.crops[0];
+  let helped = 0;
+
+  for (let i = 0; i < state.farm.plots.length && helped < maxHelp; i++) {
+    const p = state.farm.plots[i];
+    if (p.stage === 2) {
+      const c = GAME_DATA.crops.find((x) => x.id === p.cropId) || crop;
+      state.coins += c.reward + 2;
+      p.cropId = null;
+      p.stage = 0;
+      p.watered = false;
+      helped++;
+    } else if (p.stage === 1) {
+      p.watered = true;
+      p.stage = 2;
+      helped++;
+    } else if (!p.cropId && state.coins >= crop.cost) {
+      state.coins -= crop.cost;
+      p.cropId = crop.id;
+      p.stage = 2; // 艾米帮忙直接播种+浇水一步到位！
+      p.watered = true;
+      helped++;
+    }
+  }
+  playSfx("win");
+  updateHUD();
+  renderFarm();
+  showToast(`🐾 农场助手艾米大显身手，一口气帮你打理了 ${helped} 块农田！（学更多本领艾米还能更强！）`);
+};
+
+// 键盘控制
+window.addEventListener("keydown", (e) => {
+  islandWorld.keys[e.code] = true;
+  if (activeRun) {
+    activeRun.keys[e.code] = true;
+    if (e.code === "KeyJ" || e.code === "KeyF" || e.code === "Enter") {
+      castCreatorMagic();
+    }
+    if (e.code === "Space" && currentView === "view-play") {
+      e.preventDefault();
+      if (activeRun.hasCreatorMagic || getCurrentSkin().canFlyFree) castCreatorMagic();
+    }
+  }
+});
+
+window.addEventListener("keyup", (e) => {
+  islandWorld.keys[e.code] = false;
+  if (activeRun) activeRun.keys[e.code] = false;
+});
+
+// 岛屿虚拟十字键（兼容 iOS 12+ Touch & Mouse）
+Array.prototype.forEach.call(document.querySelectorAll("#island-dpad button"), (btn) => {
+  const dir = btn.dataset.dir;
+  if (dir === "action") {
+    btn.onclick = () => {
+      const p = islandWorld.player;
+      let nearest = null, minD = 999;
+      islandWorld.landmarks.forEach((lm) => {
+        const d = Math.hypot(p.x - lm.x, p.y - lm.y);
+        if (d < minD) { minD = d; nearest = lm; }
+      });
+      if (nearest && minD < 140) nearest.act();
+      else showToast("走近摩天轮、商店或传送门再点互动，或者直接点底下彩色快捷按钮！");
+    };
+    return;
+  }
+  bindPressHold(
+    btn,
+    () => { islandWorld.keys[dir] = true; },
+    () => { islandWorld.keys[dir] = false; }
+  );
+});
+
+// 闯关触屏按键绑定（兼容 iOS 12+ Touch & Mouse）
+function bindHold(id, keyName) {
+  const el = document.getElementById(id);
+  bindPressHold(
+    el,
+    () => { if (activeRun) activeRun.keys[keyName] = true; },
+    () => { if (activeRun) activeRun.keys[keyName] = false; }
+  );
+}
+bindHold("touch-l", "left");
+bindHold("touch-r", "right");
+bindHold("touch-u", "up");
+bindHold("touch-d", "down");
+document.getElementById("touch-magic").onclick = () => castCreatorMagic();
+
+// 主游戏循环
+function mainLoop() {
+  updateIsland();
+  renderIsland();
+  updatePlay();
+  renderPlay();
+  renderWardrobeCanvas();
+  renderFarmPanorama();
+  requestAnimationFrame(mainLoop);
+}
+
+updateHUD();
+mainLoop();
+
+</script>
+</body>
+</html>
+

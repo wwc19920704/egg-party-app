@@ -1,0 +1,31 @@
+name: EggPartyApp
+options:
+  bundleIdPrefix: com.chiefdesigner
+  deploymentTarget:
+    iOS: "12.0"
+settings:
+  base:
+    TARGETED_DEVICE_FAMILY: "1,2" # 1 = iPhone (支持 iOS 12 旧款及 iPhone 12 ~ 17), 2 = iPad 全尺寸
+    INFOPLIST_VALUES:
+      CFBundleDisplayName: "蛋仔派对"
+      UILaunchStoryboardName: ""
+      UIRequiresFullScreen: true
+      UIStatusBarHidden: true
+      UISupportedInterfaceOrientations:
+        - UIInterfaceOrientationPortrait
+        - UIInterfaceOrientationLandscapeLeft
+        - UIInterfaceOrientationLandscapeRight
+      UISupportedInterfaceOrientations~ipad:
+        - UIInterfaceOrientationPortrait
+        - UIInterfaceOrientationPortraitUpsideDown
+        - UIInterfaceOrientationLandscapeLeft
+        - UIInterfaceOrientationLandscapeRight
+targets:
+  EggPartyApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "12.0"
+    sources:
+      - path: ios-xcode-shell
+      - path: www/index.html
+        buildPhase: resources

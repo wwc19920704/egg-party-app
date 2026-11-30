@@ -1,0 +1,18 @@
+{
+  "name": "蛋仔派对 · 奇幻岛屿",
+  "short_name": "蛋仔派对",
+  "description": "小朋友亲自设计的3D画风蛋仔派对全屏App（兼容 iOS 12+ / iPad / iPhone 12~17）",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#7bd5ff",
+  "theme_color": "#ff85b3",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

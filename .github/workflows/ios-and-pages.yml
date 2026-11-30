@@ -1,0 +1,53 @@
+name: Build iOS 12+ Xcode Project & Deploy Pages
+
+on:
+  push:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy-pwa-pages:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  verify-ios12-xcode-build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode Project (iOS 12.0 Universal iPhone & iPad)
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build Unsigned iOS App Bundle (iOS 12.0+ Compatible)
+        run: |
+          xcodebuild -project EggPartyApp.xcodeproj \
+            -scheme EggPartyApp \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=12.0 \
+            build
+          mkdir -p Payload
+          cp -r ~/Library/Developer/Xcode/DerivedData/EggPartyApp-*/Build/Products/Release-iphoneos/EggPartyApp.app Payload/
+          zip -r EggParty-iOS12-Universal-Unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EggParty-iOS12-Universal-App
+          path: |
+            EggPartyApp.xcodeproj
+            EggParty-iOS12-Universal-Unsigned.ipa
