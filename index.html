@@ -1151,48 +1151,74 @@ body {
   padding: 10px !important;
 }
 
-/* 弹窗严格限高 84% 视口，外层绝不拖长，只让内部滚动（彻底解决任何菜单超出屏幕问题） */
+/* 二级/三级页面：专业手游标准全屏覆盖上一级页面，100% 自适应当前屏幕宽高（无留白黑边，顶栏固定+内部顺滑滚动） */
 .modal-overlay {
-  padding: 10px !important;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) !important;
+  background: linear-gradient(180deg, #7bd5ff 0%, #e3f8ff 100%) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   overflow: hidden !important;
+  z-index: 100;
 }
 .modal-card {
-  max-height: calc(100dvh - 24px) !important;
-  height: auto;
-  max-width: min(860px, calc(100vw - 24px)) !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
   display: flex !important;
   flex-direction: column !important;
 }
 .modal-header {
   flex: 0 0 auto;
-  padding: 10px 14px !important;
+  padding: 10px 16px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 3px solid #ffe066 !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
 }
 .modal-header h2 {
-  font-size: 16px !important;
+  font-size: 17px !important;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.close-btn {
+  width: auto !important;
+  height: auto !important;
+  padding: 6px 14px !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+  white-space: nowrap;
+}
 .modal-body {
   flex: 1 1 auto;
   min-height: 0;
-  max-height: calc(100dvh - 96px) !important;
+  max-height: none !important;
   overflow-y: auto !important;
   -webkit-overflow-scrolling: touch;
-  padding: 12px 14px !important;
-  gap: 10px !important;
+  padding: 12px 16px 20px !important;
+  gap: 12px !important;
 }
 .shop-grid, .level-grid {
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)) !important;
-  gap: 8px !important;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important;
+  gap: 10px !important;
 }
 .item-card, .lvl-card {
-  padding: 10px !important;
-  gap: 4px !important;
+  padding: 12px !important;
+  gap: 6px !important;
+  box-shadow: 0 4px 12px rgba(24, 90, 140, 0.08);
 }
-.item-icon { font-size: 30px !important; }
-.item-name, .lvl-card h4 { font-size: 14px !important; }
-.item-desc, .lvl-card p { font-size: 11px !important; line-height: 1.35 !important; }
+.item-icon { font-size: 34px !important; }
+.item-name, .lvl-card h4 { font-size: 15px !important; }
+.item-desc, .lvl-card p { font-size: 12px !important; line-height: 1.4 !important; }
 
 /* 竖屏提醒遮罩（手机竖屏时贴心提示横过来玩，也可点“继续竖屏玩”关掉） */
 #rotate-tip {
@@ -1484,7 +1510,7 @@ body {
     <div class="modal-card" id="modal-card">
       <div class="modal-header">
         <h2 id="modal-title">弹窗标题</h2>
-        <button id="modal-close" class="close-btn">✕</button>
+        <button id="modal-close" class="close-btn">← 返回上一页</button>
       </div>
       <div id="modal-body" class="modal-body"></div>
     </div>
